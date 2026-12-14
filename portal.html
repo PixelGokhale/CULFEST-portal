@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pass Portal</title>
+<script src="config.js"></script>
+<script src="groups.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f8f0e1; --paper:#fffaf1; --maroon:#7a1c1f; --maroon-d:#4a1115; --gold:#c9a15a; --gold2:#ecd49a;
+          --text:#3a1012; --muted:#7d5a46; --line:color-mix(in srgb, var(--gold) 50%, transparent);
+          --goldgrad: linear-gradient(135deg, #f0d99a, var(--gold) 55%, #a97744); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: Poppins, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 980px; margin: auto; padding: 18px 16px 60px; }
+  input, select { padding: 12px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--text); font: 15px Poppins, sans-serif; }
+  input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,161,90,.3); }
+  button { border: 0; border-radius: 10px; padding: 12px 16px; font: 700 15px Poppins, sans-serif; cursor: pointer; background: var(--maroon); color: var(--gold2); }
+  button:hover { background: var(--maroon-d); }
+  button.ghost { background: transparent; border: 1.5px solid var(--maroon); color: var(--maroon); }
+  button.gold { background: var(--goldgrad); color: var(--maroon-d); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .err { color: #b42318; margin-top: 10px; min-height: 20px; }
+  .ok { color: #1d6b34; font-weight: 600; }
+  .muted { color: var(--muted); }
+
+  #login { max-width: 400px; margin: 12vh auto 0; background: linear-gradient(160deg, var(--maroon), var(--maroon-d)); color: #fbeedd;
+           padding: 28px; border-radius: 20px; border: 2px solid var(--gold); box-shadow: 0 20px 50px rgba(74,17,21,.28); }
+  #login h1 { margin: 0 0 6px; font: 800 24px Cinzel, serif; color: var(--gold2); text-align: center; }
+  #login p { color: #e8d6bd; margin: 0 0 18px; text-align: center; }
+  #login input, #login button { width: 100%; margin-bottom: 12px; border-color: transparent; }
+  #login button { background: var(--goldgrad); color: var(--maroon-d); }
+  #login .err { color: #ffd2cc; }
+
+  #app { display: none; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1.5px solid var(--line); }
+  header h1 { font: 800 20px Cinzel, serif; color: var(--maroon); margin: 0; display: flex; align-items: center; gap: 10px; }
+  header h1 img { height: 40px; }
+  .tabs { display: flex; flex-wrap: wrap; background: var(--maroon); border-radius: 12px; padding: 4px; }
+  .tabs button { background: transparent; color: var(--gold2); padding: 9px 14px; }
+  .tabs button.active { background: var(--goldgrad); color: var(--maroon-d); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 620px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; }
+  .stat b { display: block; font: 800 26px Cinzel, serif; color: var(--maroon); }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .card { background: var(--paper); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 12px; font: 800 17px Cinzel, serif; color: var(--maroon); }
+  .find { display: flex; gap: 8px; }
+  .find input { flex: 1; min-width: 0; }
+
+  .student { display: grid; grid-template-columns: 1fr auto; gap: 18px; }
+  @media (max-width: 620px) { .student { grid-template-columns: 1fr; } }
+  .student h2 { margin: 0; font: 800 24px Cinzel, serif; color: var(--maroon); }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; margin: 12px 0; font-size: 14px; }
+  .kv span { color: var(--muted); }
+  .evhead { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; font-weight: 700; }
+  .count { padding: 3px 12px; border-radius: 99px; font-weight: 700; font-size: 13px; background: #e3f4e7; color: #1d6b34; }
+  .count.over { background: #fde8e8; color: #9b1c1c; }
+  .evlist { list-style: none; padding: 0; margin: 0; }
+  .evlist li { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; background: #fff; display: flex; justify-content: space-between; gap: 8px; }
+  .evlist small { color: var(--muted); }
+  .qrbox { text-align: center; }
+  .qrbox #qr { background: #fff; padding: 10px; border-radius: 12px; border: 2px solid var(--gold); display: inline-block; }
+  .qrbox #qr img, .qrbox #qr canvas { width: 170px !important; height: 170px !important; display: block; }
+  .qrbox .tid { font: 700 20px ui-monospace, monospace; color: var(--maroon); margin-top: 8px; }
+  .status { margin-top: 6px; font-size: 13px; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .warn { background: #fde8e8; color: #9b1c1c; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 10px; }
+  .note { background: #fff1d6; color: #8a5a00; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 10px; }
+
+  .bar { height: 12px; background: #efe3cc; border-radius: 99px; overflow: hidden; margin: 12px 0 6px; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--maroon), var(--gold)); transition: width .3s; }
+  #log { font: 12px ui-monospace, monospace; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; max-height: 220px; overflow: auto; white-space: pre-wrap; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--maroon); font-size: 12px; text-transform: uppercase; }
+  .bad { color: #9b1c1c; font-weight: 600; }
+  .wrap { max-width: 1100px; }
+  .toolbar, .selbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .toolbar input { flex: 1; min-width: 200px; }
+  .selbar { margin: 12px 0; padding: 10px 12px; background: #f3e6cc; border-radius: 12px; }
+  .selbar label { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+  .selbar #selInfo { margin-left: auto; font-weight: 600; }
+  button.sm { padding: 7px 12px; font-size: 13px; }
+  input[type=checkbox], input[type=radio] { width: 20px; height: 20px; accent-color: var(--maroon); cursor: pointer; flex: none; }
+  .tablewrap { max-height: 62vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  #stuTable th { position: sticky; top: 0; background: #fff4e0; z-index: 1; }
+  #stuTable tr.sel td { background: #fff1d6; }
+  #stuTable td:first-child, #stuTable th:first-child { width: 38px; }
+  #stuTable .nm { font-weight: 600; color: var(--maroon); cursor: pointer; text-decoration: underline dotted; }
+  #stuTable small { color: var(--muted); }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .pill.sent { background: #e3f4e7; color: #1d6b34; } .pill.no { background: #efe3cc; color: #7d5a46; }
+  .pill.chg { background: #fff1d6; color: #8a5a00; } .pill.over { background: #fde8e8; color: #9b1c1c; }
+  .pill.wait { background: #e8eefc; color: #1e3a8a; } .pill.fail { background: #fde8e8; color: #9b1c1c; }
+  #sendBox { border: 1.5px solid var(--gold); border-radius: 12px; padding: 12px; margin-bottom: 12px; background: #fffdf8; }
+  #modal { position: fixed; inset: 0; background: rgba(40,10,12,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  #modal .box { background: var(--paper); border: 2px solid var(--gold); border-radius: 16px; padding: 22px; max-width: 480px; width: 100%; }
+  #modal h3 { margin: 0 0 10px; font: 800 19px Cinzel, serif; color: var(--maroon); }
+  #modal ul { padding-left: 20px; margin: 8px 0 14px; } #modal .acts { flex-direction: column; } #modal .acts button { width: 100%; }
+  .drop { display: block; border: 2px dashed var(--gold); border-radius: 14px; padding: 26px; text-align: center; background: #fffdf8; cursor: pointer; }
+  .drop.on { background: #fff1d6; }
+  .prev { overflow: auto; max-height: 260px; border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; background: #fff; }
+  .prev table { font-size: 12px; } .prev td, .prev th { white-space: nowrap; }
+  .radio { display: grid; gap: 8px; margin: 12px 0; } .radio label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .sender { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:12px 0 0; padding:10px 12px; border:1.5px dashed var(--gold); border-radius:12px; background:#fffdf8; font-size:14px; }
+  .sender b { color: var(--maroon); word-break: break-all; }
+  .sender .sp { margin-left:auto; }
+  #senderBox { margin-top:10px; padding:14px; border:1.5px solid var(--gold); border-radius:12px; background:#fffdf8; }
+  #senderBox label { display:block; font-weight:600; font-size:14px; margin:10px 0 4px; }
+  #senderBox input, #senderBox select { width:100%; }
+  #senderBox .muted { font-size:13px; }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1>Pass Portal</h1>
+  <p>Look up registered students and email their QR pass.</p>
+  <input id="pin" type="password" inputmode="numeric" placeholder="Admin PIN">
+  <button id="loginBtn">Log in</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<div id="app" class="wrap">
+  <header>
+    <h1><img id="logo" alt="" hidden><span><span id="fname"></span> · Pass Portal</span></h1>
+    <div class="tabs">
+      <button id="t-list" class="active" onclick="tab('list')">Students</button>
+      <button id="t-upload" onclick="tab('upload')">Upload sheet</button>
+      <button id="t-find" onclick="tab('find')">Find student</button>
+      <button id="t-groups" onclick="tab('groups')">Group events</button>
+      <button id="t-check" onclick="tab('check')">Check data</button>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="sStu">–</b><span>Students in form</span></div>
+    <div class="stat"><b id="sSent">–</b><span>QR emailed</span></div>
+    <div class="stat"><b id="sPend">–</b><span>Still to send</span></div>
+    <div class="stat"><b id="sMail">–</b><span>Emails left today</span></div>
+  </div>
+
+  <!-- FIND -->
+  <div id="v-find" hidden>
+    <div class="card">
+      <h3>Find a student by email</h3>
+      <form class="find" id="findForm"><input id="email" type="email" placeholder="student@gmail.com" autocomplete="off"><button>Find</button></form>
+      <div class="err" id="findErr"></div>
+    </div>
+    <div class="card" id="result" hidden></div>
+  </div>
+
+  <!-- STUDENT LIST -->
+  <div id="v-list">
+    <div class="card">
+      <div class="toolbar">
+        <input id="q" type="search" placeholder="Search name, email, ticket, department, event…" autocomplete="off">
+        <select id="fStatus">
+          <option value="all">All students</option>
+          <option value="notsent">QR not sent yet</option>
+          <option value="sent">QR sent</option>
+          <option value="changed">Events changed after sending</option>
+          <option value="over">More than 3 events</option>
+          <option value="failed">Failed in last send</option>
+        </select>
+        <button class="ghost" id="reloadList" title="Reload from Google Sheet">↻ Reload</button>
+      </div>
+      <div class="sender"><span>✉ QR emails are sent from <b id="sFrom">…</b> as “<span id="sName"></span>”<span id="sReply"></span></span>
+        <button class="ghost sm sp" id="senderBtn" type="button">Change sender</button></div>
+      <div id="senderBox" hidden>
+        <label for="fromSel">Send from</label>
+        <select id="fromSel"></select>
+        <p class="muted" id="fromHelp" style="margin:6px 0 0"></p>
+        <label for="fromName">Sender name (what students see)</label>
+        <input id="fromName" maxlength="80">
+        <label for="replyTo">Replies go to (optional)</label>
+        <input id="replyTo" type="email" placeholder="e.g. ecc@college.edu">
+        <label for="testTo">Send a test email to (optional)</label>
+        <input id="testTo" type="email" placeholder="your email">
+        <div class="acts" style="margin-top:12px">
+          <button id="saveSender" type="button">Save</button>
+          <button class="gold" id="saveTest" type="button">Save &amp; send test</button>
+          <button class="ghost" id="reloadSender" type="button">↻ Reload addresses</button>
+          <button class="ghost" id="closeSender" type="button">Close</button>
+        </div>
+        <div id="senderMsg" style="margin-top:8px"></div>
+      </div>
+      <div class="selbar">
+        <label><input type="checkbox" id="selAllBox"> Select all shown (<span id="shownN">0</span>)</label>
+        <button class="ghost sm" id="selNotSent">Select everyone not sent</button>
+        <button class="ghost sm" id="selClear">Clear selection</button>
+        <span id="selInfo"><b id="selN">0</b> selected</span>
+        <button class="gold" id="sendSel" disabled>✉ Send QR to selected</button>
+      </div>
+      <div id="sendBox" hidden>
+        <b id="sendTitle">Sending…</b>
+        <div class="bar"><i id="sendBar"></i></div>
+        <div id="sendStatus" class="muted"></div>
+        <div class="acts" style="margin-top:8px"><button class="ghost sm" id="stopBtn">■ Stop after this batch</button><button class="sm" id="retryBtn" hidden>↻ Retry the ones not sent</button></div>
+        <div id="log" hidden></div>
+      </div>
+      <div class="tablewrap">
+        <table id="stuTable">
+          <thead><tr><th></th><th>Student</th><th>Department</th><th>Events</th><th>QR pass</th></tr></thead>
+          <tbody id="stuBody"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPLOAD -->
+  <div id="v-upload" hidden>
+    <div class="card">
+      <h3>Upload the registrations sheet</h3>
+      <p class="muted" style="margin-top:0">Use the Excel (.xlsx) or CSV file of the Google Form responses. In the form's response sheet: <b>File → Download → Microsoft Excel (.xlsx)</b>. It goes into the “Form Data” tab of your Google Sheet.</p>
+      <label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>📄 <b>Choose a file</b> or drop it here</label>
+      <div id="upOut" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <!-- GROUP EVENTS -->
+  <div id="v-groups" hidden>
+    <div class="card"><h3>Group events by department</h3>
+      <p class="muted" style="margin-top:0">Team sizes come from GROUP_EVENTS in config.js. “Came” fills in automatically when a student is scanned; tick the ones who didn't come.</p>
+      <div id="gvBox"></div></div>
+  </div>
+
+  <!-- CHECK DATA -->
+  <div id="v-check" hidden>
+    <div class="card">
+      <h3>What the system understood from “Form Data”</h3>
+      <button class="ghost" id="reloadBtn">↻ Reload form data</button>
+      <div id="checkOut" style="margin-top:14px"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" hidden><div class="box"><h3 id="mTitle"></h3><div id="mBody"></div><div class="acts" id="mActs"></div></div></div>
+
+<script>
+const F = window.FEST || {};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG_EVENTS = (F.EVENTS || []).map(e => ({ name: e.name, category: e.category }));
+$('fname').textContent = F.NAME || 'Culfest';
+if (F.LOGO) { $('logo').onload = () => $('logo').hidden = false; $('logo').src = F.LOGO; }
+let PIN = '', MAX = 3;
+
+async function api(data) {
+  let res;
+  try { res = await fetch(F.API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ pin: PIN }, data)) }); }
+  catch (_) { throw new Error('No internet connection, or the API URL in config.js is wrong.'); }
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Something went wrong.');
+  return j;
+}
+
+/* ---------- login + stats ---------- */
+$('loginBtn').onclick = async () => {
+  PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
+  try {
+    const c = await api({ action: 'check', events: CFG_EVENTS });
+    if (c.version !== undefined && c.version < 11) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
+    $('login').style.display = 'none'; $('app').style.display = 'block';
+    applyCheck(c); loadStudents(); loadSender();
+  } catch (e) { $('loginErr').textContent = e.message; }
+};
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+let LAST = null;
+function applyCheck(c) {
+  LAST = c;
+  if (c.empty) { ['sStu', 'sSent', 'sPend'].forEach(id => $(id).textContent = 0); renderCheck(c); return; }
+  MAX = c.max || 3;
+  $('sStu').textContent = c.students; $('sSent').textContent = c.passesSent;
+  $('sPend').textContent = Math.max(0, c.students - c.passesSent); $('sMail').textContent = c.emailsLeftToday;
+  renderCheck(c);
+}
+async function refreshStats(fresh) { try { applyCheck(await api({ action: 'check', events: CFG_EVENTS, fresh: !!fresh })); } catch (_) {} }
+
+function tab(t) {
+  if (t === 'groups') { GV = GV || GroupView({ el: $('gvBox'), call: api, gate: () => 'Pass portal', canMark: true }); GV.load(true); }
+  ['list', 'upload', 'find', 'groups', 'check'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
+}
+
+/* ---------- find student ---------- */
+let CUR = null;
+$('findForm').onsubmit = async e => {
+  e.preventDefault();
+  const email = $('email').value.trim(); if (!email) return;
+  $('findErr').textContent = 'Searching…'; $('result').hidden = true;
+  try {
+    const r = await api({ action: 'lookup', email });
+    $('findErr').textContent = '';
+    if (!r.found) { $('findErr').textContent = 'No registration found for ' + email + '. Check the spelling, or reload the form data (Check data tab).'; return; }
+    CUR = r; renderStudent();
+  } catch (err) { $('findErr').textContent = err.message; }
+};
+function renderStudent() {
+  const s = CUR.student || {}, p = CUR.pass, evs = s.events || (p ? p.events : []), n = evs.length;
+  const changed = p && s.events && p.events.join('|') !== s.events.join('|');
+  $('result').hidden = false;
+  $('result').innerHTML = `
+    <div class="student">
+      <div>
+        <h2>${esc(s.name || (p && p.name) || '—')}</h2>
+        <div class="kv">
+          <span>Email</span><b>${esc(s.email || (p && p.email))}</b>
+          <span>Department</span><b>${esc(s.department || (p && p.department) || '—')}</b>
+          <span>Phone</span><b>${esc(s.phone || (p && p.phone) || '—')}</b>
+          <span>Form rows</span><b>${s.rows || '—'}</b>
+        </div>
+        <div class="evhead">Registered events <span class="count ${n > MAX ? 'over' : ''}">${n} / ${MAX}</span></div>
+        <ul class="evlist">${evs.map(ev => `<li><b>${esc(ev)}</b><small>${esc(catOf(ev))}</small></li>`).join('')}</ul>
+        ${n > MAX ? `<div class="warn">⚠ This student registered for <b>${n}</b> events, more than the limit of ${MAX}. Check with the committee before sending the pass.</div>` : ''}
+        ${!CUR.student ? `<div class="note">This student has a pass but is no longer in the form data.</div>` : ''}
+        ${changed ? `<div class="note">Their events in the form changed since the pass was made. Press “Update &amp; re-send” to send the new list (same QR).</div>` : ''}
+      </div>
+      <div class="qrbox">
+        ${p ? `<div id="qr"></div><div class="tid">${esc(p.ticket)}</div>
+               <div class="status">${p.sentOn ? '<span class="ok">✔ Emailed ' + esc(p.sentOn) + '</span>' : '<span class="muted">Not emailed yet</span>'}</div>`
+            : `<div class="muted" style="padding:40px 10px">No QR yet</div>`}
+      </div>
+    </div>
+    <div class="acts">
+      ${!p || !p.sentOn ? `<button class="gold" onclick="issue(false)">✉ Create QR &amp; email it</button>`
+                        : `<button onclick="issue(true)">✉ ${changed ? 'Update &amp; re-send' : 'Re-send QR email'}</button>`}
+      ${p ? `<button class="ghost" onclick="downloadQr()">⬇ Download QR</button>` : ''}
+    </div>
+    <div class="err" id="actErr"></div>`;
+  if (p) new QRCode($('qr'), { text: p.token, width: 400, height: 400, correctLevel: QRCode.CorrectLevel.M });
+}
+function catOf(ev) {
+  const n = x => String(x).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+  const hit = CFG_EVENTS.find(e => n(e.name) === n(ev) || n(e.category + ' ' + e.name) === n(ev));
+  return hit ? hit.category : 'not in event list';
+}
+async function issue(resend) {
+  const email = (CUR.student || CUR.pass).email, btns = document.querySelectorAll('.acts button');
+  btns.forEach(b => b.disabled = true); $('actErr').textContent = 'Sending…';
+  try {
+    const r = await api({ action: 'issue', email, resend });
+    CUR.pass = r.pass; renderStudent();
+    if (BY[r.pass.email] && r.emailed) { Object.assign(BY[r.pass.email], { ticket: r.pass.ticket, sentOn: r.pass.sentOn, changed: false }); renderList(); updateStats(); }
+    $('actErr').innerHTML = r.emailed ? '<span class="ok">✔ QR ' + esc(r.pass.ticket) + ' emailed to ' + esc(email) + '</span>' : 'QR ready, but the email was not sent (daily limit?).';
+    refreshStats();
+  } catch (e) { $('actErr').textContent = e.message; btns.forEach(b => b.disabled = false); }
+}
+function downloadQr() {
+  const c = $('qr').querySelector('canvas'), a = document.createElement('a');
+  a.href = c.toDataURL('image/png'); a.download = CUR.pass.ticket + '.png'; a.click();
+}
+
+/* ---------- student list + send to selected ---------- */
+let GV = null;
+let STU = [], BY = {}, SEL = new Set(), RUNSTAT = {}, SENDING = false, STOP = false, LASTFAILED = [];
+const shown = () => {
+  const q = $('q').value.trim().toLowerCase(), f = $('fStatus').value;
+  return STU.filter(s => {
+    if (f === 'notsent' && s.sentOn) return false;
+    if (f === 'sent' && !s.sentOn) return false;
+    if (f === 'changed' && !s.changed) return false;
+    if (f === 'over' && s.events.length <= MAX) return false;
+    if (f === 'failed' && !(RUNSTAT[s.email] || '').startsWith('failed')) return false;
+    if (!q) return true;
+    return [s.name, s.email, s.ticket, s.department, s.phone, s.events.join(' ')].join(' ').toLowerCase().includes(q);
+  });
+};
+async function loadStudents(fresh) {
+  try {
+    const r = await api({ action: 'students', fresh: !!fresh });
+    MAX = r.max || MAX;
+    STU = r.students.sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
+    BY = {}; STU.forEach(s => BY[s.email] = s);
+    [...SEL].forEach(e => { if (!BY[e]) SEL.delete(e); });   // drop selections that are no longer in the form
+    $('sMail').textContent = r.emailsLeftToday;
+    renderList(); updateStats();
+    return r;
+  } catch (e) { $('stuBody').innerHTML = `<tr><td colspan="5" class="err">${esc(e.message)}</td></tr>`; }
+}
+function updateStats() {
+  const sent = STU.filter(s => s.sentOn).length;
+  $('sStu').textContent = STU.length; $('sSent').textContent = sent; $('sPend').textContent = STU.length - sent;
+}
+function qrCell(s) {
+  const st = RUNSTAT[s.email];
+  if (st === 'queued') return '<span class="pill wait">⏳ waiting</span>';
+  if (st === 'sending') return '<span class="pill wait">✉ sending…</span>';
+  if (st && st.startsWith('failed')) return `<span class="pill fail">✖ failed</span><br><small>${esc(st.slice(7))}</small>`;
+  let h = s.sentOn ? `<span class="pill sent">✔ sent</span> <small>${esc(s.ticket)} · ${esc(s.sentOn)}</small>` : '<span class="pill no">not sent</span>';
+  if (s.changed) h += '<br><span class="pill chg">events changed — re-send</span>';
+  return h;
+}
+function renderList() {
+  const list = shown();
+  $('shownN').textContent = list.length;
+  $('stuBody').innerHTML = list.length ? list.map(s => `
+    <tr data-e="${esc(s.email)}" class="${SEL.has(s.email) ? 'sel' : ''}">
+      <td><input type="checkbox" ${SEL.has(s.email) ? 'checked' : ''} ${SENDING ? 'disabled' : ''}></td>
+      <td><span class="nm">${esc(s.name || '—')}</span><br><small>${esc(s.email)}${s.phone ? ' · ' + esc(s.phone) : ''}</small></td>
+      <td>${esc(s.department || '—')}</td>
+      <td><span class="pill ${s.events.length > MAX ? 'over' : 'sent'}">${s.events.length} / ${MAX}</span><br><small>${s.events.map(esc).join(', ')}</small></td>
+      <td>${qrCell(s)}</td>
+    </tr>`).join('') : `<tr><td colspan="5" class="muted">${STU.length ? 'No student matches this search / filter.' : 'No students yet. Upload the registrations sheet first (Upload sheet tab).'}</td></tr>`;
+  updateSel();
+}
+function updateSel() {
+  const list = shown(), nSel = list.filter(s => SEL.has(s.email)).length, box = $('selAllBox');
+  box.checked = list.length > 0 && nSel === list.length; box.indeterminate = nSel > 0 && nSel < list.length;
+  box.disabled = SENDING;
+  $('selN').textContent = SEL.size;
+  $('sendSel').disabled = SENDING || !SEL.size;
+  $('sendSel').textContent = '✉ Send QR to selected (' + SEL.size + ')';
+}
+function setRow(email) {   // refresh one row without redrawing the whole table
+  const tr = $('stuBody').querySelector(`tr[data-e="${CSS.escape(email)}"]`), s = BY[email];
+  if (!tr || !s) return;
+  tr.className = SEL.has(email) ? 'sel' : '';
+  tr.querySelector('input').checked = SEL.has(email);
+  tr.lastElementChild.innerHTML = qrCell(s);
+}
+$('q').oninput = renderList; $('fStatus').onchange = renderList;
+$('reloadList').onclick = async () => { $('reloadList').disabled = true; await loadStudents(true); refreshStats(true); $('reloadList').disabled = false; };
+$('stuBody').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-e]'); if (!tr) return;
+  const email = tr.dataset.e;
+  if (e.target.classList.contains('nm')) { tab('find'); $('email').value = email; $('findForm').requestSubmit(); return; }
+  if (SENDING) return;
+  if (e.target.tagName !== 'INPUT') return;
+  e.target.checked ? SEL.add(email) : SEL.delete(email);
+  tr.className = e.target.checked ? 'sel' : ''; updateSel();
+});
+$('selAllBox').onchange = () => {
+  const list = shown(), on = $('selAllBox').checked;
+  list.forEach(s => on ? SEL.add(s.email) : SEL.delete(s.email));
+  renderList();
+};
+$('selNotSent').onclick = () => { STU.forEach(s => { if (!s.sentOn) SEL.add(s.email); }); renderList(); };
+$('selClear').onclick = () => { SEL.clear(); renderList(); };
+
+function modal(title, body, buttons) {
+  return new Promise(res => {
+    $('mTitle').textContent = title; $('mBody').innerHTML = body;
+    $('mActs').innerHTML = '';
+    buttons.forEach(([label, cls, val]) => { const b = document.createElement('button'); b.className = cls; b.innerHTML = label; b.onclick = () => { $('modal').hidden = true; res(val); }; $('mActs').appendChild(b); });
+    $('modal').hidden = false;
+  });
+}
+
+$('sendSel').onclick = async () => {
+  const chosen = [...SEL].filter(e => BY[e]);
+  if (!chosen.length) return;
+  const fresh = chosen.filter(e => !BY[e].sentOn), changed = chosen.filter(e => BY[e].sentOn && BY[e].changed),
+        again = chosen.filter(e => BY[e].sentOn && !BY[e].changed), over = chosen.filter(e => BY[e].events.length > MAX),
+        left = Number($('sMail').textContent) || 0;
+  const body = `<p>From: <b>${esc(SENDER.name || '')}</b> &lt;${esc(SENDER.from || '')}&gt;</p><p>You selected <b>${chosen.length}</b> student(s):</p><ul>
+      <li><b>${fresh.length}</b> will get their QR for the first time</li>
+      ${changed.length ? `<li><b>${changed.length}</b> already got a QR but their events changed (they get the updated list, same QR)</li>` : ''}
+      ${again.length ? `<li><b>${again.length}</b> already received their QR</li>` : ''}
+      ${over.length ? `<li class="bad">${over.length} registered for more than ${MAX} events</li>` : ''}</ul>
+      ${chosen.length > left ? `<div class="warn">Only ${left} emails are left today. The rest will fail and you can retry tomorrow.</div>` : ''}`;
+  const btns = [];
+  if (again.length) {
+    if (fresh.length + changed.length) btns.push([`Send to the ${fresh.length + changed.length} who need it (skip ${again.length} already sent)`, 'gold', 'skip']);
+    btns.push([`Send to all ${chosen.length} (re-send ${again.length})`, again.length && (fresh.length + changed.length) ? '' : 'gold', 'all']);
+  } else btns.push([`✉ Send to ${chosen.length} student(s)`, 'gold', 'all']);
+  btns.push(['Cancel', 'ghost', null]);
+  const choice = await modal('Send QR passes', body, btns);
+  if (!choice) return;
+  const list = choice === 'skip' ? fresh.concat(changed) : chosen;
+  runSend(list, choice === 'all' && again.length > 0 || changed.length > 0);
+};
+
+async function runSend(emails, resend) {
+  SENDING = true; STOP = false; LASTFAILED = [];
+  emails.forEach(e => RUNSTAT[e] = 'queued');
+  renderList();
+  $('sendBox').hidden = false; $('retryBtn').hidden = true; $('stopBtn').hidden = false; $('log').hidden = true; $('log').textContent = '';
+  $('sendTitle').textContent = 'Sending ' + emails.length + ' QR pass(es)… keep this page open';
+  window.onbeforeunload = () => 'Sending is in progress.';
+  let runStart = Date.now();
+  try { runStart = (await api({ action: 'info' })).now || runStart; } catch (_) {}
+  const queue = emails.slice(), total = emails.length, done = { sent: 0, skipped: 0, failed: 0 };
+  const progress = () => {
+    const n = done.sent + done.skipped + done.failed;
+    $('sendBar').style.width = Math.round(n / total * 100) + '%';
+    $('sendStatus').innerHTML = `${n} of ${total} done · <span class="ok">${done.sent} sent</span>` + (done.skipped ? ` · ${done.skipped} already had it` : '') + (done.failed ? ` · <span class="bad">${done.failed} failed</span>` : '');
+  };
+  progress();
+  let dead = false;
+  const worker = async () => { while (queue.length && !STOP && !dead) {   // 3 of these run side by side
+    const batch = queue.splice(0, 10);
+    batch.forEach(e => { RUNSTAT[e] = 'sending'; setRow(e); });
+    let r = null;
+    for (let attempt = 1; attempt <= 4 && !r; attempt++) {   // safe to repeat: nobody is emailed twice in one run
+      try { r = await api({ action: 'issueMany', emails: batch, resend, runStart }); }
+      catch (e) {
+        if (/PIN/.test(e.message)) { STOP = true; break; }
+        $('sendStatus').innerHTML += ` <span class="bad">· connection problem, retrying (${attempt})…</span>`;
+        await new Promise(ok => setTimeout(ok, 3000 * attempt));
+      }
+    }
+    if (!r) {   // could not reach the server at all: put the batch back and stop
+      batch.forEach(e => { RUNSTAT[e] = 'queued'; setRow(e); }); queue.unshift(...batch);
+      if (!dead) $('sendStatus').innerHTML += ' <span class="bad">· stopped: no connection. Press Retry.</span>';
+      dead = true; break;
+    }
+    const later = [];
+    r.results.forEach(x => {
+      const s = BY[x.email];
+      if (x.status === 'later') { later.push(x.email); RUNSTAT[x.email] = 'queued'; setRow(x.email); return; }
+      if (x.status === 'sent' || x.status === 'skipped') {
+        if (s) Object.assign(s, { ticket: x.ticket, sentOn: x.sentOn, sentAt: x.sentAt, changed: false });
+        delete RUNSTAT[x.email]; SEL.delete(x.email); done[x.status]++;
+      } else {
+        RUNSTAT[x.email] = 'failed: ' + (x.error || 'error'); done.failed++; LASTFAILED.push(x.email);
+        $('log').hidden = false; $('log').textContent += '✖ ' + x.email + ': ' + (x.error || 'error') + '\n';
+      }
+      setRow(x.email);
+    });
+    // anything the server did not answer for goes back in the queue
+    batch.forEach(e => { if (!r.results.some(x => x.email === e)) later.push(e); });
+    queue.unshift(...later);
+    $('sMail').textContent = r.emailsLeftToday; updateStats(); updateSel(); progress();
+  } };
+  await Promise.all([worker(), worker(), worker()]);
+  // whatever was not attempted (Stop / no connection) counts as not done
+  queue.forEach(e => { if (RUNSTAT[e] === 'queued') { delete RUNSTAT[e]; } });
+  SENDING = false; window.onbeforeunload = null; $('stopBtn').hidden = true;
+
+  // Double-check against the Google Sheet itself
+  $('sendTitle').textContent = 'Checking the Google Sheet…';
+  await loadStudents(true);
+  const verified = e => BY[e] && BY[e].sentOn && (!resend || (BY[e].sentAt || 0) >= runStart);
+  const ok = emails.filter(verified), notDone = emails.filter(e => !verified(e));
+  notDone.forEach(e => { if (BY[e]) SEL.add(e); });
+  LASTFAILED = notDone;
+  renderList();
+  $('sendTitle').innerHTML = notDone.length
+    ? `⚠ ${ok.length} of ${emails.length} confirmed in the Google Sheet. <span class="bad">${notDone.length} not sent</span> — they are still selected; press Retry.`
+    : `<span class="ok">✔ All done. Confirmed in the Google Sheet: ${ok.length} of ${emails.length} student(s) have their QR email recorded.</span>`;
+  $('retryBtn').hidden = !notDone.length;
+  updateSel(); refreshStats();
+}
+$('stopBtn').onclick = () => { STOP = true; $('stopBtn').hidden = true; $('sendStatus').innerHTML += ' · stopping after this batch…'; };
+$('retryBtn').onclick = () => $('sendSel').click();
+
+/* ---------- which address the QR emails come from ---------- */
+let SENDER = {};
+function showSender(s) {
+  SENDER = s;
+  $('sFrom').textContent = s.from; $('sName').textContent = s.name;
+  $('sReply').textContent = s.replyTo ? ' · replies to ' + s.replyTo : '';
+  const opts = [s.account].concat(s.aliases.filter(a => a !== s.account));
+  $('fromSel').innerHTML = opts.map(a => `<option value="${esc(a)}" ${a === s.from ? 'selected' : ''}>${esc(a)}${a === s.account ? ' (main account)' : ''}</option>`).join('');
+  $('fromName').value = s.name; $('replyTo').value = s.replyTo;
+  $('fromHelp').innerHTML = (s.aliasError ? `<span class="bad">${esc(s.aliasError)}</span><br>` : '') +
+    `Only addresses that ${esc(s.account)} is allowed to send as are listed. To add one: open Gmail as <b>${esc(s.account)}</b> → ⚙ Settings → See all settings → <b>Accounts</b> → “Send mail as” → <b>Add another email address</b>, confirm it, then press ↻ Reload addresses.`;
+}
+async function loadSender() { try { showSender(await api({ action: 'senders' })); } catch (e) { $('sFrom').textContent = '(could not load: ' + e.message + ')'; } }
+$('senderBtn').onclick = () => { $('senderBox').hidden = !$('senderBox').hidden; $('senderMsg').textContent = ''; };
+$('closeSender').onclick = () => { $('senderBox').hidden = true; };
+$('reloadSender').onclick = async () => { $('senderMsg').textContent = 'Loading…'; await loadSender(); $('senderMsg').textContent = ''; };
+async function saveSender(test) {
+  if (test && !$('testTo').value.trim()) { $('senderMsg').innerHTML = '<span class="bad">Type an email to send the test to.</span>'; $('testTo').focus(); return; }
+  $('saveSender').disabled = $('saveTest').disabled = true; $('senderMsg').textContent = test ? 'Saving and sending a test…' : 'Saving…';
+  try {
+    const r = await api({ action: 'setSender', from: $('fromSel').value, name: $('fromName').value, replyTo: $('replyTo').value, testTo: test ? $('testTo').value : '' });
+    showSender(r);
+    $('senderMsg').innerHTML = '<span class="ok">✔ Saved. QR emails will now come from ' + esc(r.from) + '.' + (r.testSentTo ? ' Test sent to ' + esc(r.testSentTo) + ' – check the inbox (and spam).' : '') + '</span>';
+  } catch (e) { $('senderMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+  $('saveSender').disabled = $('saveTest').disabled = false;
+}
+$('saveSender').onclick = () => saveSender(false);
+$('saveTest').onclick = () => saveSender(true);
+
+/* ---------- upload the registrations sheet ---------- */
+let UP = null;
+$('drop').addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('on'); });
+$('drop').addEventListener('dragleave', () => $('drop').classList.remove('on'));
+$('drop').addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('on'); if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+$('file').onchange = () => { if ($('file').files[0]) readFile($('file').files[0]); $('file').value = ''; };
+
+async function readFile(file) {
+  $('upOut').innerHTML = 'Reading ' + esc(file.name) + '…';
+  try {
+    if (!window.XLSX) throw new Error('The Excel reader did not load. Check the internet connection and refresh.');
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: false });
+    UP = { wb, name: file.name };
+    pickSheet(wb.SheetNames[0]);
+  } catch (e) { $('upOut').innerHTML = `<div class="warn">Could not read this file: ${esc(e.message)}</div>`; }
+}
+function pickSheet(sheetName) {
+  const all = XLSX.utils.sheet_to_json(UP.wb.Sheets[sheetName], { header: 1, raw: false, defval: '', blankrows: false })
+    .map(r => r.map(v => String(v == null ? '' : v).trim()));
+  const hi = all.findIndex(r => r.filter(Boolean).length >= 2);   // first real heading row
+  if (hi < 0) { $('upOut').innerHTML = '<div class="warn">This sheet looks empty.</div>'; return; }
+  let headers = all[hi];
+  const rows = all.slice(hi + 1).filter(r => r.some(Boolean));
+  let width = Math.max(headers.length, ...rows.map(r => r.length));
+  headers = Array.from({ length: width }, (_, i) => headers[i] || ('Column ' + (i + 1)));
+  // make headings unique so no column overwrites another
+  const seen = {}; headers = headers.map(h => { seen[h] = (seen[h] || 0) + 1; return seen[h] > 1 ? h + ' (' + seen[h] + ')' : h; });
+  const norm = rows.map(r => Array.from({ length: width }, (_, i) => r[i] || ''));
+  let ec = headers.findIndex(h => /e-?mail/i.test(h));
+  if (ec < 0) ec = headers.findIndex((_, i) => norm.filter(r => /@/.test(r[i])).length > norm.length / 2);
+  const emails = new Set(ec >= 0 ? norm.map(r => r[ec].toLowerCase()).filter(e => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(e)) : []);
+  const bad = ec >= 0 ? norm.filter(r => !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(r[ec])).length : 0;
+  UP.sheet = sheetName; UP.headers = headers; UP.rows = norm;
+  $('upOut').innerHTML = `
+    ${UP.wb.SheetNames.length > 1 ? `<p>Tab: <select id="sheetSel">${UP.wb.SheetNames.map(n => `<option ${n === sheetName ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></p>` : ''}
+    <p><b>${esc(UP.name)}</b>: <b>${norm.length}</b> rows · <b>${headers.length}</b> columns ·
+       ${ec >= 0 ? `<b>${emails.size}</b> different students (by “${esc(headers[ec])}”)` : '<span class="bad">no email column found</span>'}</p>
+    ${bad ? `<div class="note">${bad} row(s) have no valid email and will be ignored when sending.</div>` : ''}
+    <div class="prev"><table><tr>${headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr>
+      ${norm.slice(0, 6).map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>
+    <p class="muted" style="font-size:13px">Showing the first ${Math.min(6, norm.length)} rows.</p>
+    <div class="radio">
+      <label><input type="radio" name="mode" value="replace" checked> <span><b>Replace</b> everything in Form Data with this file <small class="muted">(use this for the full/final sheet)</small></span></label>
+      <label><input type="radio" name="mode" value="append"> <span><b>Add</b> these rows below what is already there</span></label>
+    </div>
+    <p class="muted" style="font-size:13px">Passes already made and QR emails already sent are never deleted. A student who appears again keeps the same QR.</p>
+    <button class="gold" id="upBtn" ${ec < 0 ? 'disabled' : ''}>⬆ Upload ${norm.length} rows to Google Sheet</button>
+    <div class="bar" hidden id="upBarWrap"><i id="upBar"></i></div>
+    <div id="upStatus" style="margin-top:8px"></div>`;
+  if ($('sheetSel')) $('sheetSel').onchange = () => pickSheet($('sheetSel').value);
+  $('upBtn').onclick = uploadNow;
+}
+async function uploadNow() {
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  if (mode === 'replace' && !confirm('Replace all rows in “Form Data” with this file (' + UP.rows.length + ' rows)?')) return;
+  const btn = $('upBtn'); btn.disabled = true; $('upBarWrap').hidden = false;
+  const CH = 400; let sent = 0, last = null;
+  try {
+    for (let i = 0; i < UP.rows.length || i === 0; i += CH) {
+      const part = UP.rows.slice(i, i + CH);
+      $('upStatus').textContent = `Uploading… ${sent} / ${UP.rows.length}`;
+      last = await api({ action: 'upload', headers: UP.headers, rows: part, mode, first: i === 0 });
+      sent += last.added; $('upBar').style.width = Math.round(sent / Math.max(1, UP.rows.length) * 100) + '%';
+      if (!UP.rows.length) break;
+    }
+    const exact = mode === 'replace' ? last.rowsInSheet === UP.rows.length : true;
+    $('upStatus').innerHTML = (exact ? '<span class="ok">✔ Uploaded and checked: ' : '<span class="bad">⚠ Uploaded, but the sheet now has a different row count: ') +
+      `${sent} rows sent, Form Data now has ${last.rowsInSheet} rows.</span> Reading students…`;
+    await loadStudents(true); await refreshStats(true);
+    $('upStatus').innerHTML += ` <b>${STU.length}</b> students ready. <button class="sm" onclick="tab('list')">Go to the student list →</button>
+      <button class="sm ghost" onclick="tab('check')">Check data</button>`;
+  } catch (e) { $('upStatus').innerHTML = `<span class="bad">Upload stopped: ${esc(e.message)}. ${sent} rows were written. Choose “Replace” and upload again to be safe.</span>`; }
+  btn.disabled = false;
+}
+
+/* ---------- check data ---------- */
+$('reloadBtn').onclick = async () => { $('checkOut').innerHTML = 'Reading the form data…'; await refreshStats(true); };
+function renderCheck(c) {
+  if (c.empty) { $('checkOut').innerHTML = '<div class="warn">The “Form Data” tab is empty. Paste or import the Google Form responses into it (including the heading row), then press Reload.</div>'; return; }
+  const col = (label, v) => `<tr><td>${label}</td><td class="${/not found/.test(v) ? 'bad' : ''}">${esc(v)}</td></tr>`;
+  const unknown = Object.entries(c.unknownEvents || {});
+  $('checkOut').innerHTML = `
+    <p><b>${c.rows}</b> form rows → <b>${c.students}</b> students (one per email).</p>
+    <table><tr><th>Field</th><th>Column used</th></tr>
+      ${col('Email', c.columns.email)}${col('Name', c.columns.name)}${col('Phone', c.columns.phone)}${col('Department', c.columns.department)}${col('Event(s)', c.columns.events.join(', '))}
+    </table>
+    <p class="muted" style="font-size:13px">Wrong column? Type the exact heading under COLUMN_OVERRIDES at the top of Code.gs. Headings found: ${c.headings.map(esc).join(' · ')}</p>
+    <h3 style="margin-top:18px">Students over the ${c.max}-event limit (${c.overLimit.length})</h3>
+    ${c.overLimit.length ? '<table><tr><th>Student</th><th>Events</th></tr>' + c.overLimit.map(o => `<tr><td>${esc(o.name)}<br><small class="muted">${esc(o.email)}</small></td><td class="bad">${o.events.length}: ${o.events.map(esc).join(', ')}</td></tr>`).join('') + '</table>' : '<p class="ok">None 👍</p>'}
+    <h3 style="margin-top:18px">Events in the form</h3>
+    <table><tr><th>Event (as written in the form)</th><th>Students</th><th>Scanner category</th></tr>
+      ${Object.entries(c.eventCounts).sort((a, b) => b[1] - a[1]).map(([ev, n]) => `<tr><td>${esc(ev)}</td><td>${n}</td><td class="${catOf(ev) === 'not in event list' ? 'bad' : ''}">${esc(catOf(ev))}</td></tr>`).join('')}
+    </table>
+    ${unknown.length ? `<div class="warn">⚠ ${unknown.length} event name(s) in the form don't match the event list in config.js, so volunteers can't pick them in the scanner: <b>${unknown.map(([e]) => esc(e)).join(', ')}</b>. Change those names in config.js to match the form exactly.</div>` : '<p class="ok">All form events match the scanner event list 👍</p>'}`;
+}
+
+try { const s = sessionStorage.getItem('festPortal'); if (s) { $('pin').value = s; $('loginBtn').click(); } } catch (_) {}
+</script>
+</body>
+</html>

@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin</title>
+<script src="config.js"></script>
+<script src="groups.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f8f0e1; --paper:#fffaf1; --maroon:#7a1c1f; --maroon-d:#4a1115; --gold:#c9a15a; --gold2:#ecd49a;
+          --text:#3a1012; --muted:#7d5a46; --line:color-mix(in srgb, var(--gold) 50%, transparent);
+          --goldgrad: linear-gradient(135deg, #f0d99a, var(--gold) 55%, #a97744); }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Poppins, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 1000px; margin: auto; padding: 16px; }
+  input, select { padding: 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--paper); color: var(--text); font: 15px Poppins, sans-serif; }
+  input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,161,90,.3); }
+  button { border:0; border-radius: 10px; padding: 12px 16px; font: 700 15px Poppins, sans-serif; cursor: pointer; background: var(--maroon); color: var(--gold2); }
+  button:hover { background: var(--maroon-d); }
+  button.small { padding: 7px 11px; font-size: 13px; }
+  button.ghost { background: transparent; border: 1.5px solid var(--maroon); color: var(--maroon); }
+  button.ghost:hover { background: var(--maroon); color: var(--gold2); }
+  .err { color: #b42318; min-height: 20px; margin-top: 10px; }
+  .sync { display: inline-block !important; margin-top: 4px; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: #e3f4e7; color: #1d6b34; }
+  .sync.wait { background: #fff1d6; color: #8a5a00; }
+  .sync.off { background: #fde8e8; color: #9b1c1c; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; max-width: 92vw; background: var(--maroon-d); color: #fff;
+           padding: 12px 16px; border-radius: 12px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); display: none; }
+
+  /* login (maroon card like the registration box) */
+  #login { max-width: 400px; margin: 10vh auto 0; background: linear-gradient(160deg, var(--maroon), var(--maroon-d)); color: #fbeedd;
+           padding: 28px; border-radius: 20px; border: 2px solid var(--gold); box-shadow: 0 20px 50px rgba(74,17,21,.28); }
+  #login h1 { margin: 0 0 6px; font: 800 24px Cinzel, serif; color: var(--gold2); text-align: center; }
+  #login p { color: #e8d6bd; margin: 0 0 18px; text-align: center; }
+  #login label { display: block; font-size: 13px; font-weight: 600; color: var(--gold2); margin: 4px 0 6px; }
+  #login input, #login select, #login button { width: 100%; margin-bottom: 12px; border-color: transparent; }
+  #login button { background: var(--goldgrad); color: var(--maroon-d); }
+  #login .err { color: #ffd2cc; }
+
+  /* app */
+  #app { display: none; }
+  header { display:flex; align-items:center; justify-content:space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+           padding-bottom: 12px; border-bottom: 1.5px solid var(--line); }
+  header h1 { font: 800 20px Cinzel, serif; margin: 0; color: var(--maroon); display: flex; align-items: center; gap: 10px; }
+  header h1 img { height: 40px; }
+  header small { color: var(--muted); display:block; font: 500 13px Poppins, sans-serif; }
+  .tabs { display:flex; background: var(--maroon); border-radius: 12px; padding: 4px; }
+  .tabs button { background: transparent; color: var(--gold2); padding: 9px 16px; }
+  .tabs button.active { background: var(--goldgrad); color: var(--maroon-d); }
+
+  .stats { display:grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  @media (max-width: 480px) { .stat b { font-size: 22px !important; } .stat { padding: 10px 4px !important; } }
+  .stat { background: var(--paper); border:1.5px solid var(--line); border-radius: 14px; padding: 12px; text-align:center; }
+  .stat b { display:block; font: 800 28px Cinzel, serif; color: var(--maroon); }
+  .stat span { color: var(--muted); font-size: 12px; }
+
+  /* scan */
+  .scanbox { max-width: 480px; margin: auto; }
+  #reader { border-radius: 16px; overflow: hidden; background: #000; min-height: 200px; border: 2px solid var(--gold); }
+  .manual { display:flex; gap: 8px; margin-top: 12px; }
+  .manual input { flex: 1; min-width: 0; }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 10px; line-height: 1.6; }
+
+  /* dashboard */
+  .card { background: var(--paper); border:1.5px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 12px; font: 800 17px Cinzel, serif; color: var(--maroon); }
+  .cathead { font: 800 14px Cinzel, serif; color: var(--maroon); margin: 14px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  .cathead:first-child { margin-top: 0; }
+  .evrow { display:grid; grid-template-columns: 1fr 110px; gap: 10px; align-items:center; margin-bottom: 9px; font-size: 14px; }
+  .bar { height: 8px; background: #efe3cc; border-radius: 99px; overflow: hidden; margin-top: 5px; }
+  .bar i { display:block; height: 100%; background: linear-gradient(90deg, var(--maroon), var(--gold)); }
+  .evrow .num { text-align:right; color: var(--muted); }
+  .filters { display:flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .filters input { flex: 1; min-width: 180px; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td.by { white-space: normal; min-width: 180px; font-size: 12px; color: var(--muted); }
+  .evc { display: inline-block; margin: 2px 4px 2px 0; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; background: #f1e6d3; color: var(--muted); white-space: nowrap; }
+  .evc.in { background: #e3f4e7; color: #1d6b34; }
+  .evc.sel { outline: 2px solid var(--gold); }
+  .evc.abs { background: #fde8e8; color: #9b1c1c; }
+  .absbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; padding:8px 10px; background:#f3e6cc; border-radius:12px; }
+  .absbar b { margin-right:auto; }
+  td.ck input { width:20px; height:20px; accent-color: var(--maroon); }
+  th { color: var(--maroon); font-weight: 700; font-size: 12px; text-transform: uppercase; }
+  .pill { padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .pill.in { background: #e3f4e7; color: #1d6b34; }
+  .pill.out { background: #f1e6d3; color: var(--muted); }
+  .tools { display:flex; gap: 8px; flex-wrap: wrap; }
+  .tools a { text-decoration: none; }
+
+  /* scan result overlay (colours kept bright on purpose so volunteers can't miss them) */
+  #overlay { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+             text-align: center; padding: 24px; color: #fff; z-index: 20; }
+  #overlay.checking { background: var(--maroon-d); }
+  #overlay.admitted { background: #16a34a; }
+  #overlay.not_registered { background: #d97706; }
+  #ov-info ul { text-align: left; display: inline-block; margin: 8px 0 0; }
+  #overlay.invalid, #overlay.error, #overlay.limit { background: #dc2626; }
+  #ov-big { font-size: 42px; font-weight: 900; }
+  #ov-name { font-size: 30px; font-weight: 700; margin-top: 18px; }
+  #ov-info { font-size: 18px; margin-top: 10px; line-height: 1.6; }
+  #ov-tap { position: absolute; bottom: 30px; opacity: .85; }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <img id="loginLogo" alt="" hidden style="max-height:80px;max-width:200px;display:block;margin:0 auto 14px">
+  <h1><span class="fest-name"></span> Admin</h1>
+  <p>Scan entry passes and see live registrations.</p>
+  <label for="pin">Admin PIN</label>
+  <input id="pin" type="password" inputmode="numeric" placeholder="••••••">
+  <label for="gate">Your name</label>
+  <input id="gate" placeholder="e.g. Rohan" autocomplete="name">
+  <label for="evFilter">Category</label>
+  <select id="evFilter"><option value="">Choose a category…</option></select>
+  <label for="eventSel">Event</label>
+  <select id="eventSel" disabled><option value="">Choose a category first</option></select>
+  <label for="venueSel">Venue (where you are scanning)</label>
+  <select id="venueSel"><option value="">Choose a venue…</option></select>
+  <button id="loginBtn">Log in</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<div id="app" class="wrap">
+  <header>
+    <h1><img id="hdrLogo" alt="" hidden><span><span class="fest-name"></span> Admin <small id="who"></small><small id="sync" class="sync"></small></span></h1>
+    <div class="tabs">
+      <button id="t-scan" class="active" onclick="showTab('scan')">📷 Scan</button>
+      <button id="t-dash" onclick="showTab('dash')">📊 Dashboard</button>
+      <button id="t-groups" onclick="showTab('groups')">👥 Groups</button>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="sReg">0</b><span id="lReg">Registered</span></div>
+    <div class="stat"><b id="sIn">0</b><span>Done</span></div>
+    <div class="stat"><b id="sLeft">0</b><span>Left</span></div>
+    <div class="stat"><b id="sAbs">0</b><span>Didn't come</span></div>
+  </div>
+
+  <!-- SCAN TAB -->
+  <div id="scanTab" class="scanbox">
+    <div id="reader"></div>
+    <div class="err" id="camErr"></div>
+    <form class="manual" id="manualForm">
+      <input id="manual" placeholder="Ticket code (e.g. CU-1042) or email">
+      <button>Check in</button>
+    </form>
+    <div class="hint">
+      🟢 <b>Green</b>: registered for this event, let them in. &nbsp; 🟠 <b>Orange</b>: not registered for this event (shows what they did register for).
+      &nbsp; 🔴 <b>Red</b>: fake or unknown pass.<br>
+      If a phone has no QR, type their ticket code or email above, or search them in the Dashboard tab.
+    </div>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <div id="dashTab" style="display:none">
+    <div class="card">
+      <h3>Registrations by event</h3>
+      <div id="byEvent"></div>
+    </div>
+    <div class="card">
+      <div class="filters">
+        <input id="q" placeholder="Search name, phone, email, department or ticket code">
+        <select id="fCat"><option value="">All categories</option></select>
+        <select id="fEvent"><option value="">All events</option></select>
+        <select id="fStatus"><option value="">All</option><option value="in">Entered</option><option value="out">Not checked yet</option><option value="abs">Didn't come</option></select>
+      </div>
+      <div class="err" id="verWarn" hidden></div>
+      <div class="tools" style="margin-bottom:12px">
+        <button class="small ghost" onclick="loadList()">↻ Refresh</button>
+        <button class="small ghost" onclick="exportCsv()">⬇ Export CSV</button>
+        <a id="sheetLink" target="_blank"><button class="small ghost">Open Google Sheet</button></a>
+        <span id="mailLeft" class="hint" style="margin:0;align-self:center"></span>
+      </div>
+      <div class="absbar"><b id="absInfo"></b>
+        <button class="small ghost" onclick="selectPending()">Select all not checked</button>
+        <button class="small" id="absBtn" onclick="markAbsent()" disabled>✗ Mark selected as didn't come</button></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th></th><th>Ticket</th><th>Name</th><th>Contact</th><th>Events (✓ = entered)</th><th>QR emailed</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="hint" id="rowNote"></div>
+    </div>
+  </div>
+
+  <!-- GROUPS TAB -->
+  <div id="groupsTab" style="display:none">
+    <div class="card"><h3>Group events by department</h3><div id="gvBox"></div></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="overlay">
+  <div id="ov-big"></div>
+  <div id="ov-name"></div>
+  <div id="ov-info"></div>
+  <div id="ov-tap">Tap anywhere to continue</div>
+</div>
+
+<script>
+const F = window.FEST;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+document.title = F.NAME + ' – Scanner';
+document.querySelectorAll('.fest-name').forEach(el => el.textContent = F.NAME);
+const AC = F.COLORS || {}, rs = document.documentElement.style;
+if (AC.background) rs.setProperty('--bg', AC.background);
+if (AC.maroon) rs.setProperty('--maroon', AC.maroon);
+if (AC.gold) rs.setProperty('--gold', AC.gold);
+const CATS = F.CATEGORIES && F.CATEGORIES.length ? F.CATEGORIES : [...new Set(F.EVENTS.map(e => e.category))];
+if (F.LOGO) { [$('loginLogo'), $('hdrLogo')].forEach(l => { l.onload = () => l.hidden = false; l.src = F.LOGO; }); }
+CATS.forEach(c => { $('evFilter').add(new Option(c, c)); $('fCat').add(new Option(c, c)); });
+(F.VENUES || []).map(v => v.name || v).forEach(v => $('venueSel').add(new Option(v, v)));
+
+// Category -> only that category's events
+function fillEvents(sel, cat, first) {
+  sel.innerHTML = '';
+  sel.add(new Option(cat ? first : 'Choose a category first', ''));
+  F.EVENTS.filter(e => !cat || e.category === cat).forEach(e => sel.add(new Option(e.name, e.name)));
+  sel.disabled = !cat && sel.id === 'eventSel';
+}
+$('evFilter').onchange = () => fillEvents($('eventSel'), $('evFilter').value, 'Choose an event…');
+$('fCat').onchange = () => { fillEvents($('fEvent'), $('fCat').value, 'All events'); renderAll(); };
+fillEvents($('fEvent'), '', 'All events'); $('fEvent').options[0].text = 'All events';
+
+let GV = null, ABSSEL = new Set();
+let PIN = '', GATE = '', CAT = '', EVENT = '', VENUE = '', rows = [], scanner = null, scanning = false, busy = false, autoTimer = null;
+let PM = new Map(), BYID = new Map(), QUEUE = [], sending = false;
+try { QUEUE = JSON.parse(localStorage.getItem('festQueue2') || '[]'); } catch (_) {}
+
+async function api(data) {
+  let res;
+  try { res = await fetch(F.API_URL, { method: 'POST', body: JSON.stringify(data) }); }
+  catch (_) { throw new Error('No internet connection, or the API URL in config.js is wrong.'); }
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'Something went wrong.');
+  return json;
+}
+
+/* ---------- event names: same matching rules as the server ---------- */
+const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+function sameEvent(formEv, ev, cat) { const a = norm(formEv); return a === norm(ev) || (cat && a === norm(cat + ' ' + ev)); }
+function catOf(formEv) { const e = F.EVENTS.find(x => sameEvent(formEv, x.name, x.category)); return e ? e.category : ''; }
+
+/* ---------- login ---------- */
+$('loginBtn').onclick = async () => {
+  PIN = $('pin').value.trim(); GATE = $('gate').value.trim(); CAT = $('evFilter').value; EVENT = $('eventSel').value; VENUE = $('venueSel').value;
+  if (!GATE) { $('loginErr').textContent = 'Please enter your name.'; return; }
+  if (!CAT) { $('loginErr').textContent = 'Please choose the category.'; return; }
+  if (!EVENT) { $('loginErr').textContent = 'Please choose the event you are scanning for.'; return; }
+  if (!VENUE && $('venueSel').options.length > 1) { $('loginErr').textContent = 'Please choose the venue where you are scanning.'; return; }
+  $('loginErr').textContent = 'Checking…';
+  try {
+    const res = await api({ action: 'list', pin: PIN });
+    try { sessionStorage.setItem('festAdmin2', JSON.stringify({ PIN, GATE, CAT, EVENT, VENUE })); } catch (_) {}
+    $('login').style.display = 'none';
+    $('app').style.display = 'block';
+    $('who').innerHTML = esc(GATE) + ' · <b>' + esc(CAT) + ' – ' + esc(EVENT) + '</b>' + (VENUE ? ' at ' + esc(VENUE) : '') + ' · <a href="#" onclick="logout();return false" style="color:inherit">change</a>';
+    $('lReg').textContent = 'Registered';
+    applyList(res);
+    showTab('scan');
+    setInterval(() => { if (!busy && !sending) loadList(); }, 20000);
+    flushQueue();
+  } catch (e) {
+    $('loginErr').textContent = e.message;
+  }
+};
+function logout() { try { sessionStorage.removeItem('festAdmin2'); } catch (_) {} location.reload(); }
+
+/* ---------- tabs + camera ---------- */
+function showTab(t) {
+  ['scan', 'dash', 'groups'].forEach(x => { $(x + 'Tab').style.display = t === x ? 'block' : 'none'; $('t-' + x).classList.toggle('active', t === x); });
+  if (t === 'scan') startCamera(); else { stopCamera(); loadList(); }
+  if (t === 'groups') { GV = GV || GroupView({ el: $('gvBox'), call: d => api(Object.assign({ pin: PIN }, d)), gate: () => GATE, canMark: true, onChange: loadList }); GV.load(true); }
+}
+function startCamera() {
+  if (scanning) return;
+  scanner = scanner || new Html5Qrcode('reader');
+  scanning = true; $('camErr').textContent = '';
+  scanner.start({ facingMode: 'environment' },
+    { fps: 10, qrbox: (w, h) => { const z = Math.floor(Math.min(w, h) * 0.7); return { width: z, height: z }; } },
+    onScan, () => {}
+  ).catch(e => { scanning = false; $('camErr').textContent = 'Camera could not start (' + e + '). Allow camera access, and open this page over https.'; });
+}
+function stopCamera() { if (scanner && scanning) { scanner.stop().catch(() => {}); scanning = false; } }
+
+/* ---------- scanning ---------- */
+function onScan(text) { if (busy) return; busy = true; try { scanner.pause(true); } catch (_) {} check(text, CAT, EVENT); }
+$('manualForm').onsubmit = e => {
+  e.preventDefault();
+  const v = $('manual').value.trim(); if (!v || busy) return;
+  $('manual').value = ''; busy = true;
+  try { scanner && scanner.pause(true); } catch (_) {}
+  check(v, CAT, EVENT);
+};
+
+const ord = n => n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th';
+async function check(code, cat, ev) {
+  const local = await decideLocally(code, cat, ev);
+  if (local) { if (local.status === 'admitted') enqueue(code, cat, ev, local.person); return render(local, ev); }
+  show('checking', 'Checking…', '', '');
+  try {
+    const r = await api({ action: 'checkin', pin: PIN, code, gate: GATE, category: cat, event: ev, venue: VENUE, at: Date.now() });
+    render(r, ev); loadList();
+  } catch (e) {
+    show('error', '⚠️ NO CONNECTION', '', 'This pass is not on this phone yet and the server could not be reached.<br>Write down the ticket code and name, and check them in later.');
+    beep(200, [400]);
+  }
+}
+function render(r, ev) {
+  const p = r.person || {}, who = esc([p.ticket, p.department].filter(Boolean).join(' · '));
+  if (r.status === 'admitted') {
+    show('admitted', '✅ ALLOW ENTRY', p.name, `<b>${esc(ev)}</b>${VENUE ? ' · ' + esc(VENUE) : ''}<br>${who}` + (r.count > 1 ? `<br><span style="font-size:20px;font-weight:800">${ord(r.count)} entry for this event</span>` : ''));
+    beep(880, [80]); autoTimer = setTimeout(dismiss, 1800);
+  } else if (r.status === 'already') {
+    const h = (p.history || []);
+    show('limit', '⛔ ALREADY ENTERED', p.name, `<b>${esc(ev)}</b><br>${who}<br>This pass was already used for this event` + (h.length ? `:<br><b>${esc(h[h.length - 1])}</b>` : '.') + '<br>Do not allow entry again.');
+    beep(200, [300, 100, 300]);
+  } else if (r.status === 'not_registered') {
+    show('not_registered', '⚠️ NOT REGISTERED FOR ' + esc(ev).toUpperCase(), p.name,
+      `${who}<br>Registered for:<ul>${(p.events || []).map(e => '<li><b>' + esc(e) + '</b>' + (catOf(e) ? ' (' + esc(catOf(e)) + ')' : '') + '</li>').join('')}</ul>`);
+    beep(330, [200, 100, 200]);
+  } else {
+    show('invalid', '❌ INVALID PASS', '', 'This QR is not in the pass list.');
+    beep(200, [400]);
+  }
+}
+
+/* ---------- instant decision on this phone ---------- */
+const SCANS_PER_EVENT = 1;   // one entry per student per event
+async function sha16(text) {
+  const b = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...b].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
+}
+function pendingFor(email, ev) { return QUEUE.filter(q => q.email === email && norm(q.event) === norm(ev)).length; }
+function isAbsent(r, ev, cat) { const e = r.events.find(x => sameEvent(x.event, ev, cat)); return !!(e && e.absent) && entriesFor(r, ev, cat) === 0; }
+function canMarkAbsent(r) { return r.events.some(x => sameEvent(x.event, EVENT, CAT)) && entriesFor(r, EVENT, CAT) === 0 && !isAbsent(r, EVENT, CAT); }
+function entriesFor(r, ev, cat) { const e = r.events.find(x => sameEvent(x.event, ev, cat)); return (e ? e.scans : 0) + pendingFor(r.email, ev); }
+async function decideLocally(code, cat, ev) {
+  if (!PM.size || !window.crypto || !crypto.subtle) return null;
+  let email = null;
+  if (/^Q[0-9a-f]{32}$/i.test(code)) email = PM.get(await sha16(code)) || null;
+  else if (code.includes('@')) email = code.trim().toLowerCase();
+  else email = BYID.get(code.trim().toUpperCase()) || null;
+  if (!email) return null;
+  const r = rows.find(x => x.email === email);
+  if (!r) return null;
+  const person = { email, ticket: r.ticket, name: r.name, department: r.department, events: r.events.map(x => x.event) };
+  if (!r.events.some(x => sameEvent(x.event, ev, cat))) return { status: 'not_registered', person };
+  const used = entriesFor(r, ev, cat);
+  if (used >= SCANS_PER_EVENT) {
+    const e = r.events.find(x => sameEvent(x.event, ev, cat));
+    person.history = (e && e.history && e.history.length) ? e.history : [GATE + ' · on this phone · just now'];
+    return { status: 'already', person };
+  }
+  return { status: 'admitted', person, count: used + 1 };
+}
+
+/* ---------- background sync (survives refresh and lost internet) ---------- */
+function saveQueue() { try { localStorage.setItem('festQueue2', JSON.stringify(QUEUE)); } catch (_) {} showSync(); }
+function enqueue(code, cat, ev, person) {
+  QUEUE.push({ code, category: cat, event: ev, venue: VENUE, gate: GATE, at: Date.now(), email: person.email, ticket: person.ticket, name: person.name });
+  saveQueue(); flushQueue();
+}
+function showSync(offline) {
+  const el = $('sync');
+  if (offline) { el.className = 'sync off'; el.textContent = '⚠ offline · ' + QUEUE.length + ' scan(s) saved, will sync'; return; }
+  el.className = 'sync' + (QUEUE.length ? ' wait' : '');
+  el.textContent = QUEUE.length ? '⏳ syncing ' + QUEUE.length + '…' : '✓ all scans synced';
+}
+async function flushQueue() {
+  if (sending || !QUEUE.length || !PIN) return;
+  sending = true;
+  try {
+    while (QUEUE.length) {
+      const q = QUEUE[0];
+      let r;
+      try { r = await api({ action: 'checkin', pin: PIN, code: q.code, gate: q.gate, category: q.category, event: q.event, venue: q.venue, at: q.at }); }
+      catch (e) {
+        if (/PIN|event/i.test(e.message)) { QUEUE.shift(); saveQueue(); toast('⚠ A saved scan was rejected: ' + e.message); continue; }
+        showSync(true); setTimeout(flushQueue, 5000); return;
+      }
+      QUEUE.shift(); saveQueue();
+      if (r.status === 'admitted') { const row = rows.find(x => x.email === q.email); if (row) { const e = row.events.find(x => sameEvent(x.event, q.event, q.category)); if (e) e.scans = Math.max(e.scans, r.count); } }
+      else if (r.status === 'already') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ' had already entered ' + q.event + ' (scanned on another phone).');
+      else toast('⚠ ' + (q.name || q.ticket || 'A pass') + ': the server says ' + r.status.replace('_', ' ') + ' for ' + q.event + '.');
+    }
+    renderStats(); loadList();
+  } finally { sending = false; }
+}
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 7000); beep(330, [200, 100, 200]); }
+window.addEventListener('online', flushQueue);
+setInterval(flushQueue, 15000);
+
+function show(cls, big, name, infoHtml) {
+  const o = $('overlay');
+  o.className = cls; o.style.display = 'flex';
+  $('ov-big').innerHTML = big;
+  $('ov-name').textContent = name || '';
+  $('ov-info').innerHTML = infoHtml || '';
+  $('ov-tap').style.display = cls === 'checking' ? 'none' : 'block';
+}
+function dismiss() {
+  if ($('overlay').className === 'checking') return;
+  clearTimeout(autoTimer);
+  $('overlay').style.display = 'none';
+  busy = false; renderStats();
+  if ($('dashTab').style.display !== 'block') { try { scanner && scanning && scanner.resume(); } catch (_) {} }
+}
+$('overlay').onclick = dismiss;
+
+let ac;
+function beep(freq, vib) {
+  try { navigator.vibrate && navigator.vibrate(vib); } catch (_) {}
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = freq; g.gain.value = 0.25; o.connect(g); g.connect(ac.destination);
+    o.start(); o.stop(ac.currentTime + 0.25);
+  } catch (_) {}
+}
+
+/* ---------- data / dashboard ---------- */
+async function loadList() { try { applyList(await api({ action: 'list', pin: PIN })); } catch (_) {} }
+function applyList(res) {
+  rows = res.rows || [];
+  PM = new Map(res.pm || []);
+  BYID = new Map(rows.map(r => [String(r.ticket).toUpperCase(), r.email]));
+  showSync();
+  const old = !(res.version >= 10);
+  $('verWarn').hidden = !old;
+  $('verWarn').innerHTML = '⚠️ The Google Apps Script is an <b>old version</b>. In Apps Script: Deploy → Manage deployments → ✏️ → Version: <b>New version</b> → Deploy.';
+  if (old && !window._warned) { window._warned = true; alert('Warning: the Google Apps Script running now is an OLD version.\n\nIn Apps Script: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.'); }
+  if (typeof res.emailsLeftToday === 'number') $('mailLeft').textContent = '✉ ' + res.emailsLeftToday + ' emails left today';
+  if (res.sheetUrl) $('sheetLink').href = res.sheetUrl;
+  renderAll();
+}
+
+// Counts students registered for the event being scanned
+function renderStats() {
+  const reg = rows.filter(r => r.events.some(x => sameEvent(x.event, EVENT, CAT)));
+  const done = reg.filter(r => entriesFor(r, EVENT, CAT) > 0).length, abs = reg.filter(r => isAbsent(r, EVENT, CAT)).length;
+  $('sReg').textContent = reg.length; $('sIn').textContent = done; $('sLeft').textContent = reg.length - done - abs; $('sAbs').textContent = abs;
+}
+
+function renderAll() {
+  renderStats();
+  $('byEvent').innerHTML = CATS.map(c => `<div class="cathead">${esc(c)}</div>` + F.EVENTS.filter(e => e.category === c).map(e => {
+    const reg = rows.filter(r => r.events.some(x => sameEvent(x.event, e.name, c))), n = reg.filter(r => entriesFor(r, e.name, c) > 0).length;
+    const pct = reg.length ? Math.round(n / reg.length * 100) : 0;
+    return `<div class="evrow"><div>${esc(e.name)}<div class="bar"><i style="width:${pct}%"></i></div></div><div class="num">${n} / ${reg.length} entered</div></div>`;
+  }).join('')).join('');
+
+  const q = $('q').value.trim().toLowerCase(), fc = $('fCat').value, fe = $('fEvent').value, fs = $('fStatus').value;
+  const hasEv = (r, ev, cat) => r.events.some(x => sameEvent(x.event, ev, cat));
+  const evCat = ev => (F.EVENTS.find(e => e.name === ev) || {}).category;
+  let list = rows.filter(r =>
+    (!fc || r.events.some(x => catOf(x.event) === fc)) &&
+    (!fe || hasEv(r, fe, evCat(fe))) &&
+    (!fs || (() => { const ev = fe || EVENT, cat = fe ? evCat(fe) : CAT; if (!hasEv(r, ev, cat)) return false; const n = entriesFor(r, ev, cat), ab = isAbsent(r, ev, cat); return fs === 'in' ? n > 0 : fs === 'abs' ? ab : n === 0 && !ab; })()) &&
+    (!q || [r.name, r.phone, r.email, r.department, r.ticket].join(' ').toLowerCase().includes(q)));
+  list = list.slice().reverse();
+  const shown = list.slice(0, 300);
+  $('rows').innerHTML = shown.map(r => {
+    const mine = r.events.some(x => sameEvent(x.event, EVENT, CAT));
+    const ab = mine && isAbsent(r, EVENT, CAT);
+    return `<tr>
+      <td class="ck">${canMarkAbsent(r) ? `<input type="checkbox" data-abs="${esc(r.email)}" ${ABSSEL.has(r.email) ? 'checked' : ''}>` : ''}</td>
+      <td><b>${esc(r.ticket)}</b></td>
+      <td>${esc(r.name)}<br><small style="color:var(--muted)">${esc(r.department)}</small></td>
+      <td>${esc(r.phone)}<br><small style="color:var(--muted)">${esc(r.email)}</small></td>
+      <td class="by">${r.events.map(x => { const n = x.scans + pendingFor(r.email, x.event); const a = !n && x.absent; return `<span class="evc ${n ? 'in' : a ? 'abs' : ''} ${sameEvent(x.event, EVENT, CAT) ? 'sel' : ''}" title="${esc(a ? "Didn't come · " + x.absent : x.history.join('\n'))}">${n ? '✓ ' : a ? '✗ ' : ''}${esc(x.event)}${n > 1 ? ' ×' + n : ''}</span>`; }).join('')}</td>
+      <td>${r.sentOn ? '<span class="pill in">✔ ' + esc(r.sentOn) + '</span>' : '<span class="pill out">not yet</span>'}</td>
+      <td>${mine ? `<button class="small" onclick="manualIn('${esc(r.email)}')">Check in</button>` : ''}
+          ${mine && entriesFor(r, EVENT, CAT) > 0 ? `<button class="small ghost" onclick="undo('${esc(r.email)}')">Undo</button>` : ''}
+          ${ab ? `<button class="small ghost" onclick="unAbsent('${esc(r.email)}')">Undo didn't come</button>` : ''}</td>
+    </tr>`; }).join('') || '<tr><td colspan="7" style="color:var(--muted)">No students match.</td></tr>';
+  [...ABSSEL].forEach(e => { const r = rows.find(x => x.email === e); if (!r || !canMarkAbsent(r)) ABSSEL.delete(e); });
+  updateAbs();
+  $('rowNote').textContent = (list.length > shown.length ? `Showing newest 300 of ${list.length}. Use search to find others.` : `${list.length} student(s)`) +
+    ` · Check in / Undo apply to the event you are scanning: ${EVENT}.`;
+}
+['q', 'fEvent', 'fStatus'].forEach(id => $(id).addEventListener('input', renderAll));
+
+/* ---------- didn't come (for the event you are scanning) ---------- */
+function updateAbs() {
+  $('absInfo').textContent = `Didn't come – ${EVENT}: ${ABSSEL.size} selected`;
+  $('absBtn').disabled = !ABSSEL.size;
+}
+$('rows').addEventListener('change', e => { const em = e.target.dataset.abs; if (!em) return; e.target.checked ? ABSSEL.add(em) : ABSSEL.delete(em); updateAbs(); });
+function selectPending() {
+  const q = $('q').value.trim().toLowerCase();   // respects the search box, e.g. a department name
+  rows.filter(r => canMarkAbsent(r) && (!q || [r.name, r.phone, r.email, r.department, r.ticket].join(' ').toLowerCase().includes(q))).forEach(r => ABSSEL.add(r.email));
+  renderAll();
+}
+async function markAbsent() {
+  const emails = [...ABSSEL]; if (!emails.length) return;
+  const names = emails.map(e => (rows.find(r => r.email === e) || {}).name || e);
+  if (!confirm(`Mark ${emails.length} student(s) as DIDN'T COME for ${EVENT}?\n\n` + names.slice(0, 15).join('\n') + (names.length > 15 ? '\n…' : ''))) return;
+  $('absBtn').disabled = true;
+  try { await api({ action: 'absent', pin: PIN, event: EVENT, category: CAT, emails, gate: GATE }); ABSSEL.clear(); toast("Marked as didn't come ✓"); await loadList(); }
+  catch (e) { alert(e.message); updateAbs(); }
+}
+async function unAbsent(email) {
+  if (!confirm(`Undo "didn't come" for ${email}?`)) return;
+  try { await api({ action: 'absent', pin: PIN, event: EVENT, category: CAT, emails: [email], undo: true }); await loadList(); }
+  catch (e) { alert(e.message); }
+}
+
+function manualIn(email) { if (busy) return; busy = true; check(email, CAT, EVENT); }
+async function undo(email) {
+  if (!confirm('Remove the last ' + EVENT + ' entry for ' + email + '?')) return;
+  try { await api({ action: 'undo', pin: PIN, email, event: EVENT }); await loadList(); }
+  catch (e) { alert(e.message); }
+}
+
+function exportCsv() {
+  const head = ['Ticket Code', 'Full Name', 'Department', 'Email', 'Phone', 'Events', 'Entered (event × times)', "Didn't come", 'QR Emailed'];
+  const lines = [head].concat(rows.map(r => [r.ticket, r.name, r.department, r.email, r.phone, r.events.map(x => x.event).join(', '),
+      r.events.filter(x => x.scans).map(x => x.event + ' ×' + x.scans).join(', '), r.events.filter(x => !x.scans && x.absent).map(x => x.event).join(', '), r.sentOn]))
+    .map(a => a.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(','));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.download = F.NAME.replace(/\s+/g, '_') + '_passes.csv';
+  a.click();
+}
+
+/* stay logged in on refresh */
+try {
+  const s = JSON.parse(sessionStorage.getItem('festAdmin2'));
+  if (s && s.EVENT) {
+    $('pin').value = s.PIN; $('gate').value = s.GATE; $('evFilter').value = s.CAT; $('evFilter').onchange();
+    $('eventSel').value = s.EVENT; $('venueSel').value = s.VENUE || ''; $('loginBtn').click();
+  }
+} catch (_) {}
+</script>
+</body>
+</html>
