@@ -28,6 +28,11 @@
   .sync { display: inline-block !important; margin-top: 4px; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: #e3f4e7; color: #1d6b34; }
   .sync.wait { background: #fff1d6; color: #8a5a00; }
   .sync.off { background: #fde8e8; color: #9b1c1c; }
+  .sync.ex { background: #e8eefc; color: #1e3a8a; }
+  #closedBox { text-align: center; padding: 26px 18px; border: 2px dashed #9b1c1c; border-radius: 16px; background: #fff7f5; margin-bottom: 12px; }
+  #closedBox .cb-big { font: 800 24px Cinzel, serif; color: #9b1c1c; margin-bottom: 8px; }
+  #cbText { font-size: 15px; line-height: 1.5; margin-bottom: 14px; }
+  #exemptBtn { background: var(--goldgrad); color: #3a1012; border: 0; font-weight: 800; }
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30; max-width: 92vw; background: var(--maroon-d); color: #fff;
            padding: 12px 16px; border-radius: 12px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); display: none; }
 
@@ -130,7 +135,7 @@
 
 <div id="app" class="wrap">
   <header>
-    <h1><img id="hdrLogo" alt="" hidden><span><span class="fest-name"></span> Admin <small id="who"></small><small id="sync" class="sync"></small></span></h1>
+    <h1><img id="hdrLogo" alt="" hidden><span><span class="fest-name"></span> Admin <small id="who"></small><small id="sync" class="sync"></small> <small id="gateChip" class="sync"></small></span></h1>
     <div class="tabs">
       <button id="t-scan" class="active" onclick="showTab('scan')">📷 Scan</button>
       <button id="t-dash" onclick="showTab('dash')">📊 Dashboard</button>
@@ -147,6 +152,12 @@
 
   <!-- SCAN TAB -->
   <div id="scanTab" class="scanbox">
+    <div id="closedBox" hidden>
+      <div class="cb-big">🔒 Scanner closed</div>
+      <div id="cbText"></div>
+      <button id="exemptBtn" type="button">Open by exemption</button>
+      <div class="hint" style="margin-top:10px">Only if the organisers allow it (for example the event is delayed). Needs the exemption PIN and a reason, and is recorded in the “Scanner Log” sheet.</div>
+    </div>
     <div id="reader"></div>
     <div class="err" id="camErr"></div>
     <form class="manual" id="manualForm">
@@ -235,6 +246,7 @@ $('fCat').onchange = () => { fillEvents($('fEvent'), $('fCat').value, 'All event
 fillEvents($('fEvent'), '', 'All events'); $('fEvent').options[0].text = 'All events';
 
 let GV = null, ABSSEL = new Set();
+let SCHED = null, SKEW = 0, GATEOPEN = true, GATEINIT = false;
 let PIN = '', GATE = '', CAT = '', EVENT = '', VENUE = '', rows = [], scanner = null, scanning = false, busy = false, autoTimer = null;
 let PM = new Map(), BYID = new Map(), QUEUE = [], sending = false;
 try { QUEUE = JSON.parse(localStorage.getItem('festQueue2') || '[]'); } catch (_) {}
@@ -285,7 +297,7 @@ function showTab(t) {
   if (t === 'groups') { GV = GV || GroupView({ el: $('gvBox'), call: d => api(Object.assign({ pin: PIN }, d)), gate: () => GATE, canMark: true, onChange: loadList }); GV.load(true); }
 }
 function startCamera() {
-  if (scanning) return;
+  if (scanning || !gateState(EVENT).open) return;
   scanner = scanner || new Html5Qrcode('reader');
   scanning = true; $('camErr').textContent = '';
   scanner.start({ facingMode: 'environment' },
@@ -307,11 +319,13 @@ $('manualForm').onsubmit = e => {
 
 const ord = n => n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th';
 async function check(code, cat, ev) {
+  const g = gateState(ev);
+  if (!g.open) { render(Object.assign({ status: 'closed' }, g), ev); return; }
   const local = await decideLocally(code, cat, ev);
   if (local) { if (local.status === 'admitted') enqueue(code, cat, ev, local.person); return render(local, ev); }
   show('checking', 'Checking…', '', '');
   try {
-    const r = await api({ action: 'checkin', pin: PIN, code, gate: GATE, category: cat, event: ev, venue: VENUE, at: Date.now() });
+    const r = await api({ action: 'checkin', pin: PIN, code, gate: GATE, category: cat, event: ev, venue: VENUE, at: nowS() });
     render(r, ev); loadList();
   } catch (e) {
     show('error', '⚠️ NO CONNECTION', '', 'This pass is not on this phone yet and the server could not be reached.<br>Write down the ticket code and name, and check them in later.');
@@ -331,6 +345,9 @@ function render(r, ev) {
     show('not_registered', '⚠️ NOT REGISTERED FOR ' + esc(ev).toUpperCase(), p.name,
       `${who}<br>Registered for:<ul>${(p.events || []).map(e => '<li><b>' + esc(e) + '</b>' + (catOf(e) ? ' (' + esc(catOf(e)) + ')' : '') + '</li>').join('')}</ul>`);
     beep(330, [200, 100, 200]);
+  } else if (r.status === 'closed') {
+    show('limit', '🔒 SCANNER CLOSED', p.name || '', `<b>${esc(ev)}</b><br>${esc(gateText(r))}<br>Do not allow entry now.`);
+    beep(200, [300, 100, 300]);
   } else {
     show('invalid', '❌ INVALID PASS', '', 'This QR is not in the pass list.');
     beep(200, [400]);
@@ -367,10 +384,63 @@ async function decideLocally(code, cat, ev) {
   return { status: 'admitted', person, count: used + 1 };
 }
 
+/* ---------- time slot: the scanner only works between its opening and closing time ---------- */
+const nowS = () => Date.now() + SKEW;   // phone clock corrected to the server's clock
+const fmtT = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true });
+const fmtD = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' });
+function gateState(ev, at) {
+  at = at || nowS();
+  if (!SCHED) return { open: true, kind: 'notime' };
+  const k = norm(ev), x = SCHED.exempt && SCHED.exempt[k];
+  if (x && at >= x.from && at < x.until) return { open: true, kind: 'exempt', until: x.until, by: x.by, reason: x.reason };
+  const e = SCHED.events && SCHED.events[k];
+  if (!e || !e.openAt) return { open: SCHED.noTime !== 'closed', kind: 'notime' };
+  if (at < e.openAt) return { open: false, kind: 'before', openAt: e.openAt, closeAt: e.closeAt };
+  if (at > e.closeAt) return { open: false, kind: 'after', openAt: e.openAt, closeAt: e.closeAt };
+  return { open: true, kind: 'window', openAt: e.openAt, closeAt: e.closeAt };
+}
+function gateText(g) {
+  if (g.kind === 'before') return 'Opens ' + fmtD(g.openAt) + ' at ' + fmtT(g.openAt) + ' (closes ' + fmtT(g.closeAt) + ').';
+  if (g.kind === 'after') return 'Closed at ' + fmtT(g.closeAt) + ' on ' + fmtD(g.closeAt) + ' (was open from ' + fmtT(g.openAt) + ').';
+  if (g.kind === 'notime') return 'No time slot is set for this event and the organisers have kept such events closed.';
+  return '';
+}
+function updateGate() {
+  if (!EVENT) return;
+  const g = gateState(EVENT), chip = $('gateChip');
+  if (g.kind === 'exempt') { chip.className = 'sync ex'; chip.innerHTML = '⭐ open by exemption until ' + esc(fmtT(g.until)) + ' · <a href="#" onclick="endExempt();return false" style="color:inherit">end</a>'; }
+  else if (g.kind === 'window') { chip.className = 'sync'; chip.textContent = '🟢 open until ' + fmtT(g.closeAt); }
+  else if (g.open) { chip.className = 'sync'; chip.textContent = '🟢 open (no time limit)'; }
+  else { chip.className = 'sync off'; chip.textContent = '🔒 closed'; }
+  const changed = GATEINIT && g.open !== GATEOPEN; GATEOPEN = g.open; GATEINIT = true;
+  $('closedBox').hidden = g.open; $('cbText').textContent = g.open ? '' : gateText(g);
+  $('reader').style.display = $('manualForm').style.display = g.open ? '' : 'none';
+  const onScanTab = $('scanTab').style.display !== 'none' && $('app').style.display === 'block';
+  if (!g.open) stopCamera(); else if (onScanTab && !scanning) startCamera();
+  if (changed && !g.open) toast('🔒 The scanner for ' + EVENT + ' is now closed.');
+  if (changed && g.open && $('app').style.display === 'block') toast('🟢 The scanner for ' + EVENT + ' is now open.');
+}
+setInterval(updateGate, 10000);
+$('exemptBtn').onclick = async () => {
+  const reason = prompt('Reason for opening ' + EVENT + ' outside its time (e.g. "event delayed by 30 min"):');
+  if (!reason || !reason.trim()) return;
+  const minutes = prompt('Open for how many minutes? (5 to 240)', '30'); if (!minutes) return;
+  const epin = prompt('Exemption PIN:'); if (!epin) return;
+  try {
+    const r = await api({ action: 'exempt', pin: PIN, event: EVENT, minutes: Number(minutes), reason, epin, gate: GATE });
+    SCHED = r.schedule; SKEW = r.schedule.now - Date.now(); updateGate(); toast('⭐ Scanner opened by exemption until ' + fmtT(gateState(EVENT).until));
+  } catch (e) { alert(/fetch|network|Failed/i.test(e.message) ? 'An exemption needs internet. Connect and try again.' : e.message); }
+};
+async function endExempt() {
+  if (!confirm('End the exemption and close the scanner for ' + EVENT + ' now (if it is outside its time)?')) return;
+  try { const r = await api({ action: 'exempt', pin: PIN, event: EVENT, end: true, gate: GATE }); SCHED = r.schedule; SKEW = r.schedule.now - Date.now(); updateGate(); }
+  catch (e) { alert(e.message); }
+}
+
 /* ---------- background sync (survives refresh and lost internet) ---------- */
 function saveQueue() { try { localStorage.setItem('festQueue2', JSON.stringify(QUEUE)); } catch (_) {} showSync(); }
 function enqueue(code, cat, ev, person) {
-  QUEUE.push({ code, category: cat, event: ev, venue: VENUE, gate: GATE, at: Date.now(), email: person.email, ticket: person.ticket, name: person.name });
+  QUEUE.push({ code, category: cat, event: ev, venue: VENUE, gate: GATE, at: nowS(), email: person.email, ticket: person.ticket, name: person.name });
   saveQueue(); flushQueue();
 }
 function showSync(offline) {
@@ -393,6 +463,7 @@ async function flushQueue() {
       }
       QUEUE.shift(); saveQueue();
       if (r.status === 'admitted') { const row = rows.find(x => x.email === q.email); if (row) { const e = row.events.find(x => sameEvent(x.event, q.event, q.category)); if (e) e.scans = Math.max(e.scans, r.count); } }
+      else if (r.status === 'closed') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ': the server says the scanner for ' + q.event + ' was closed at that time, so it was not counted.');
       else if (r.status === 'already') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ' had already entered ' + q.event + ' (scanned on another phone).');
       else toast('⚠ ' + (q.name || q.ticket || 'A pass') + ': the server says ' + r.status.replace('_', ' ') + ' for ' + q.event + '.');
     }
@@ -439,13 +510,14 @@ function applyList(res) {
   PM = new Map(res.pm || []);
   BYID = new Map(rows.map(r => [String(r.ticket).toUpperCase(), r.email]));
   showSync();
-  const old = !(res.version >= 10);
+  const old = !(res.version >= 12);
   $('verWarn').hidden = !old;
   $('verWarn').innerHTML = '⚠️ The Google Apps Script is an <b>old version</b>. In Apps Script: Deploy → Manage deployments → ✏️ → Version: <b>New version</b> → Deploy.';
   if (old && !window._warned) { window._warned = true; alert('Warning: the Google Apps Script running now is an OLD version.\n\nIn Apps Script: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.'); }
   if (typeof res.emailsLeftToday === 'number') $('mailLeft').textContent = '✉ ' + res.emailsLeftToday + ' emails left today';
   if (res.sheetUrl) $('sheetLink').href = res.sheetUrl;
-  renderAll();
+  if (res.schedule) { SCHED = res.schedule; SKEW = res.schedule.now - Date.now(); }
+  renderAll(); updateGate();
 }
 
 // Counts students registered for the event being scanned
