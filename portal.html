@@ -116,6 +116,11 @@
   #senderBox label { display:block; font-weight:600; font-size:14px; margin:10px 0 4px; }
   #senderBox input, #senderBox select { width:100%; }
   #senderBox .muted { font-size:13px; }
+  #schedT td, #schedT th { white-space: nowrap; }
+  #schedT input[type=date], #schedT input[type=time] { padding: 6px 8px; font-size: 14px; width: auto; }
+  #schedT tr.cat td { background: #f3e6cc; font-weight: 800; color: var(--maroon); font-family: Cinzel, serif; }
+  #schedT tr.dirty td { background: #fff8e6; }
+  .st-open { color: #1d6b34; font-weight: 700; } .st-closed { color: #9b1c1c; font-weight: 700; } .st-wait { color: #8a5a00; font-weight: 700; } .st-ex { color: #1e3a8a; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -136,6 +141,7 @@
       <button id="t-upload" onclick="tab('upload')">Upload sheet</button>
       <button id="t-find" onclick="tab('find')">Find student</button>
       <button id="t-groups" onclick="tab('groups')">Group events</button>
+      <button id="t-times" onclick="tab('times')">Scanner times</button>
       <button id="t-check" onclick="tab('check')">Check data</button>
     </div>
   </header>
@@ -232,6 +238,25 @@
       <div id="gvBox"></div></div>
   </div>
 
+  <!-- SCANNER TIMES -->
+  <div id="v-times" hidden>
+    <div class="card">
+      <h3>Scanner times</h3>
+      <p class="muted" style="margin-top:0">The scanner for an event works only between its <b>Opens</b> and <b>Closes</b> time (India time). Example: event at 2:00 PM → opens 1:30 PM. Scanners update within a minute. Leave a row empty for no time limit.</p>
+      <div class="toolbar" style="margin-bottom:10px">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:600">Events with no time set are
+          <select id="noTime"><option value="open">always open</option><option value="closed">closed</option></select></label>
+        <button class="gold" id="saveTimes" type="button">💾 Save times</button>
+        <button class="ghost" id="reloadTimes" type="button">↻ Reload</button>
+        <span id="timesMsg"></span>
+      </div>
+      <div class="tablewrap" style="max-height:none">
+        <table id="schedT"><thead><tr><th>Event</th><th>Date</th><th>Opens</th><th>Closes</th><th>Scanner now</th><th>Exemption</th></tr></thead><tbody id="schedBody"></tbody></table>
+      </div>
+      <p class="muted" style="font-size:13px">An exemption opens a closed scanner for a set number of minutes (for example if an event is delayed). Volunteers can also do it from the scanner with the exemption PIN. Every exemption is recorded in the “Scanner Log” sheet.</p>
+    </div>
+  </div>
+
   <!-- CHECK DATA -->
   <div id="v-check" hidden>
     <div class="card">
@@ -267,7 +292,7 @@ $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
   try {
     const c = await api({ action: 'check', events: CFG_EVENTS });
-    if (c.version !== undefined && c.version < 11) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    if (c.version !== undefined && c.version < 12) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
     try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
     applyCheck(c); loadStudents(); loadSender();
@@ -287,7 +312,8 @@ async function refreshStats(fresh) { try { applyCheck(await api({ action: 'check
 
 function tab(t) {
   if (t === 'groups') { GV = GV || GroupView({ el: $('gvBox'), call: api, gate: () => 'Pass portal', canMark: true }); GV.load(true); }
-  ['list', 'upload', 'find', 'groups', 'check'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
+  if (t === 'times') loadTimes();
+  ['list', 'upload', 'find', 'groups', 'times', 'check'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
 }
 
 /* ---------- find student ---------- */
@@ -580,6 +606,75 @@ async function saveSender(test) {
 }
 $('saveSender').onclick = () => saveSender(false);
 $('saveTest').onclick = () => saveSender(true);
+
+/* ---------- scanner times ---------- */
+let SCH = null, SSKEW = 0, DIRTY = false;
+const tz = { timeZone: 'Asia/Kolkata' };
+const fT = t => new Date(t).toLocaleString('en-IN', Object.assign({ hour: 'numeric', minute: '2-digit', hour12: true }, tz));
+const fD = t => new Date(t).toLocaleString('en-IN', Object.assign({ day: 'numeric', month: 'short' }, tz));
+const nk = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+async function loadTimes() {
+  try { const r = await api({ action: 'schedule' }); SCH = r.schedule; SSKEW = SCH.now - Date.now(); DIRTY = false; drawTimes(); }
+  catch (e) { $('timesMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+}
+function stateOf(name) {
+  const now = Date.now() + SSKEW, k = nk(name), x = SCH.exempt[k], e = SCH.events[k];
+  if (x && now >= x.from && now < x.until) return `<span class="st-ex">⭐ open (exemption) till ${fT(x.until)}</span>`;
+  if (!e || !e.openAt) return SCH.noTime === 'closed' ? '<span class="st-closed">🔒 closed (no time set)</span>' : '<span class="st-open">🟢 open (no limit)</span>';
+  if (now < e.openAt) return `<span class="st-wait">⏳ opens ${fD(e.openAt)} ${fT(e.openAt)}</span>`;
+  if (now > e.closeAt) return '<span class="st-closed">🔒 closed</span>';
+  return `<span class="st-open">🟢 open till ${fT(e.closeAt)}</span>`;
+}
+function drawTimes() {
+  $('noTime').value = SCH.noTime;
+  let html = '';
+  (F.CATEGORIES || []).forEach(cat => {
+    const evs = F.EVENTS.filter(e => e.category === cat); if (!evs.length) return;
+    html += `<tr class="cat"><td colspan="6">${esc(cat)}</td></tr>`;
+    evs.forEach(e => {
+      const s = SCH.events[nk(e.name)] || {}, x = SCH.exempt[nk(e.name)], live = x && Date.now() + SSKEW < x.until;
+      html += `<tr data-n="${esc(e.name)}"><td><b>${esc(e.name)}</b></td>
+        <td><input type="date" class="d" value="${esc(s.date || '')}"></td>
+        <td><input type="time" class="o" value="${esc(s.open || '')}"></td>
+        <td><input type="time" class="c" value="${esc(s.close || '')}"></td>
+        <td>${stateOf(e.name)}</td>
+        <td>${live ? `<small>${esc(x.by)}: ${esc(x.reason)}</small> <button class="ghost sm" type="button" data-end="${esc(e.name)}">End</button>`
+                   : `<button class="ghost sm" type="button" data-ex="${esc(e.name)}">Open now…</button>`}</td></tr>`;
+    });
+  });
+  $('schedBody').innerHTML = html;
+  $('timesMsg').textContent = '';
+}
+$('schedBody').addEventListener('input', e => { const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); DIRTY = true; $('timesMsg').innerHTML = '<span class="bad">Unsaved changes</span>'; });
+$('noTime').onchange = () => { DIRTY = true; $('timesMsg').innerHTML = '<span class="bad">Unsaved changes</span>'; };
+$('reloadTimes').onclick = () => { if (!DIRTY || confirm('Throw away the unsaved changes?')) loadTimes(); };
+$('saveTimes').onclick = async () => {
+  const events = [...$('schedBody').querySelectorAll('tr[data-n]')].map(tr => ({ name: tr.dataset.n, date: tr.querySelector('.d').value, open: tr.querySelector('.o').value, close: tr.querySelector('.c').value }));
+  $('saveTimes').disabled = true; $('timesMsg').textContent = 'Saving…';
+  try { const r = await api({ action: 'setSchedule', events, noTime: $('noTime').value }); SCH = r.schedule; SSKEW = SCH.now - Date.now(); DIRTY = false; drawTimes();
+        $('timesMsg').innerHTML = '<span class="ok">✔ Saved. Scanners pick this up within a minute.</span>'; }
+  catch (e) { $('timesMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+  $('saveTimes').disabled = false;
+};
+$('schedBody').addEventListener('click', async e => {
+  const ex = e.target.dataset.ex, end = e.target.dataset.end;
+  if (!ex && !end) return;
+  if (DIRTY && !confirm('You have unsaved time changes. They will be lost if you continue. Continue?')) return;
+  try {
+    let r;
+    if (end) { if (!confirm('End the exemption for ' + end + '?')) return; r = await api({ action: 'exempt', event: end, end: true, gate: 'Pass portal' }); }
+    else {
+      const reason = prompt('Reason for opening ' + ex + ' now (e.g. "event delayed"):'); if (!reason || !reason.trim()) return;
+      const minutes = prompt('Open for how many minutes? (5 to 240)', '30'); if (!minutes) return;
+      try { r = await api({ action: 'exempt', event: ex, minutes: Number(minutes), reason, epin: PIN, gate: 'Pass portal' }); }
+      catch (err) { if (!/exemption PIN/.test(err.message)) throw err;
+        const epin = prompt('Exemption PIN:'); if (!epin) return;
+        r = await api({ action: 'exempt', event: ex, minutes: Number(minutes), reason, epin, gate: 'Pass portal' }); }
+    }
+    SCH = r.schedule; SSKEW = SCH.now - Date.now(); DIRTY = false; drawTimes();
+  } catch (err) { alert(err.message); }
+});
+setInterval(() => { if (SCH && !$('v-times').hidden && !DIRTY) drawTimes(); }, 30000);
 
 /* ---------- upload the registrations sheet ---------- */
 let UP = null;
