@@ -122,7 +122,7 @@ async function load(first) {
   try {
     let r = await api({ action: 'head', category: CAT, events: evsOf(CAT) });
     if (first) {
-      if (!(r.version >= 18)) throw new Error('The Google Apps Script is an old version: deploy a New version.');
+      if (!(r.version >= 19)) throw new Error('The Google Apps Script is an old version: deploy a New version.');
       if (r.locked && r.category !== CAT) { CAT = r.category; r = await api({ action: 'head', category: CAT, events: evsOf(CAT) }); }
       else if (!r.locked && !CATS.includes(CAT)) { CAT = CATS[0]; r = await api({ action: 'head', category: CAT, events: evsOf(CAT) }); }
       if (!r.locked) { $('catSel').hidden = false; $('catSel').innerHTML = CATS.map(c => `<option ${c === CAT ? 'selected' : ''}>${esc(c)}</option>`).join(''); }
@@ -167,18 +167,17 @@ function render() {
   if (!D) return;
   $('catIcon').textContent = ICON[CAT] || '⭐'; $('catName').textContent = CAT;
   const evs = evsOf(CAT);
-  let reg = 0, came = 0, abs = 0, done = 0;
+  let reg = 0, came = 0, abs = 0;
   D.rows.forEach(r => r.events.forEach(e => { reg++; if (e.scans) came++; else if (e.absent) abs++; }));
-  evs.forEach(ev => GRPS.forEach(g => { if ((D.results[nk(ev) + '|' + g] || []).some(x => x.rank === 1)) done++; }));
-  $('sum').innerHTML = `<div><b>${evs.length}</b>Events</div><div><b>${reg}</b>Registrations</div><div><b style="color:#1d6b34">${came}</b>Came</div><div><b style="color:#9b1c1c">${abs}</b>Didn't come</div><div><b>${done}/${evs.length * GRPS.length}</b>Results out</div>`;
+  $('sum').innerHTML = `<div><b>${evs.length}</b>Events</div><div><b>${reg}</b>Registrations</div><div><b style="color:#1d6b34">${came}</b>Came</div><div><b style="color:#9b1c1c">${abs}</b>Didn't come</div><div><b>${D.rows.length}</b>Students</div>`;
   $('list').innerHTML = evs.map(ev => `<div class="ev"><div class="ev-h"><b>${esc(ev)}</b>${gate(ev)}</div>
     <div class="grps">${GRPS.map(g => { const t = teamsOf(ev, g), n = t.reduce((a, x) => a + x.m.length, 0), c = t.reduce((a, x) => a + x.m.filter(y => y.s === 'came').length, 0),
         a = t.reduce((s, x) => s + x.m.filter(y => y.s === 'abs').length, 0), teams = t.filter(x => x.m.length).length, rep = t.filter(x => x.m.some(y => y.s === 'came')).length,
-        perf = t.filter(x => x.no).length, win = (D.results[nk(ev) + '|' + g] || []).find(x => x.rank === 1);
+        perf = t.filter(x => x.no).length;
       return `<div class="g ${OPEN === ev + '|' + g ? 'on' : ''}" data-k="${esc(ev + '|' + g)}"><div class="t">Group ${esc(g)}</div>
         <div class="n">${n ? `<b>${n}</b> registered · <span class="ok">${c} came</span>${a ? ` · <span class="bad">${a} absent</span>` : ''}` : '<span class="muted">No registrations</span>'}</div>
         ${n ? `<span class="chip ${rep ? (rep === teams ? 'g2' : 'y') : 'n'}">${rep}/${teams} teams reported</span><span class="chip ${perf ? 'b' : 'n'}">${perf} Perf. No.</span>` : ''}
-        ${win ? `<span class="chip g2">🏆 ${esc(win.code)}</span>` : ''}</div>`; }).join('')}</div>
+</div>`; }).join('')}</div>
     ${OPEN.startsWith(ev + '|') ? detail(ev, OPEN.split('|')[1]) : ''}</div>`).join('');
   sendHeight();
 }
@@ -190,10 +189,8 @@ function detail(ev, g) {
       <td>${y.s === 'came' ? `<span class="ok">✓ Came</span><br><small class="muted">${esc([y.e.first && y.e.first.by, y.e.first && y.e.first.venue, y.e.first && y.e.first.time].filter(Boolean).join(' · '))}</small>` : y.s === 'abs' ? '<span class="bad">✗ Didn\'t come</span>' : '<span class="muted">Not yet</span>'}</td></tr>`).join('')}</table></div>`).join('')
     || '<p class="muted">No registrations in this group.</p>';
   const ord = t.filter(x => x.no).sort((a, b) => (parseFloat(a.no) || 1e9) - (parseFloat(b.no) || 1e9));
-  const res = (D.results[nk(ev) + '|' + g] || []).filter(r => r.avg !== '').sort((a, b) => a.rank - b.rank);
   return `<div class="det"><div class="det-grid"><div><h4>Teams · Group ${esc(g)}</h4>${teamHtml}</div><div>
       <h4>🎤 Performance order</h4>${ord.length ? ord.map(x => `<div class="ord"><div class="num">${esc(x.no)}</div><b>${esc(x.d.code)}</b><span class="muted">${x.m.some(y => y.s === 'came') ? '✓ reported' : 'not reported'}</span></div>`).join('') : '<p class="muted">No Perf. Nos. yet.</p>'}
-      <h4 style="margin-top:14px">🏆 Results</h4>${res.length ? `<table class="res"><tr><th>Rank</th><th>Code</th><th>Avg</th></tr>${res.map(r => `<tr><td>${['', '🥇', '🥈', '🥉'][r.rank] || r.rank}</td><td><b>${esc(r.code)}</b></td><td>${esc(r.avg)}</td></tr>`).join('')}</table>` : '<p class="muted">Not out yet.</p>'}
     </div></div></div>`;
 }
 $('list').onclick = e => { const gEl = e.target.closest('.g'); if (!gEl) return; OPEN = OPEN === gEl.dataset.k ? '' : gEl.dataset.k; render(); };
