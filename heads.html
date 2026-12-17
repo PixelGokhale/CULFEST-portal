@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Event Heads</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f8f0e1; --paper:#fffaf1; --maroon:#7a1c1f; --maroon-d:#4a1115; --gold:#c9a15a; --gold2:#ecd49a;
+          --text:#3a1012; --muted:#7d5a46; --line:color-mix(in srgb, var(--gold) 50%, transparent);
+          --goldgrad: linear-gradient(135deg, #f0d99a, var(--gold) 55%, #a97744); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Poppins, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  body.embed { background: transparent; }
+  .wrap { max-width: 1000px; margin: auto; padding: 18px 16px 40px; }
+  body.embed .wrap { padding: 0; max-width: none; }
+  input, select { padding: 11px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--text); font: 15px Poppins, sans-serif; }
+  button { border: 0; border-radius: 10px; padding: 11px 16px; font: 700 15px Poppins, sans-serif; cursor: pointer; background: var(--maroon); color: var(--gold2); }
+  button.ghost { background: transparent; border: 1.5px solid var(--maroon); color: var(--maroon); }
+  .ok { color: #1d6b34; font-weight: 600; } .bad { color: #9b1c1c; font-weight: 600; } .muted { color: var(--muted); }
+
+  #login { max-width: 400px; margin: 12vh auto 0; background: linear-gradient(160deg, var(--maroon), var(--maroon-d)); color: #fbeedd;
+           padding: 28px; border-radius: 20px; border: 2px solid var(--gold); box-shadow: 0 20px 50px rgba(74,17,21,.28); }
+  #login h1 { margin: 0 0 6px; font: 800 24px Cinzel, serif; color: var(--gold2); text-align: center; }
+  #login p { color: #e8d6bd; margin: 0 0 18px; text-align: center; }
+  #login input, #login button { width: 100%; margin-bottom: 12px; }
+  #login button { background: var(--goldgrad); color: var(--maroon-d); }
+  #login .err { color: #ffd2cc; min-height: 20px; text-align: center; }
+
+  #app { display: none; }
+  .top { background: linear-gradient(160deg, var(--maroon), var(--maroon-d)); color: #f3dfae; border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .top h1 { margin: 0; font: 800 22px Cinzel, serif; color: var(--gold2); flex: 1; }
+  .top small { display: block; font: 500 13px Poppins, sans-serif; color: #e8d6bd; }
+  .top select { width: auto; padding: 8px 10px; }
+  .top .live { font-size: 12px; } .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; margin-right: 5px; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .top button { padding: 7px 12px; font-size: 13px; background: transparent; border: 1.5px solid rgba(240,217,154,.6); color: #f3dfae; }
+  .sum { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+  @media (max-width: 640px) { .sum { grid-template-columns: repeat(2, 1fr); } }
+  .sum div { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px; text-align: center; font-size: 12px; color: var(--muted); }
+  .sum b { display: block; font: 800 24px Cinzel, serif; color: var(--maroon); }
+
+  .ev { background: var(--paper); border: 1.5px solid var(--line); border-radius: 16px; margin-bottom: 12px; overflow: hidden; }
+  .ev-h { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; }
+  .ev-h b { font: 800 18px Cinzel, serif; color: var(--maroon); flex: 1; min-width: 160px; }
+  .grps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px 14px; }
+  @media (max-width: 640px) { .grps { grid-template-columns: 1fr; } }
+  .g { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; cursor: pointer; }
+  .g:hover { border-color: var(--gold); } .g.on { border-color: var(--maroon); box-shadow: 0 0 0 2px rgba(122,28,31,.15); }
+  .g .t { font-weight: 800; color: var(--maroon); } .g .n { font-size: 13px; margin: 3px 0; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; margin: 2px 2px 0 0; white-space: nowrap; }
+  .chip.g2 { background: #e3f4e7; color: #1d6b34; } .chip.r { background: #fde8e8; color: #9b1c1c; } .chip.y { background: #fff1d6; color: #8a5a00; } .chip.b { background: #e8eefc; color: #1e3a8a; } .chip.n { background: #efe9df; color: #7d5a46; }
+
+  .det { border-top: 1.5px solid var(--line); padding: 14px; background: #fffdf8; }
+  .det-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .det-grid { grid-template-columns: 1fr; } }
+  .det h4 { margin: 0 0 8px; font: 800 15px Cinzel, serif; color: var(--maroon); }
+  .team { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: #fff; overflow: hidden; }
+  .team-h { display: flex; gap: 8px; align-items: center; padding: 7px 10px; background: #fff4e0; font-size: 13px; }
+  .tc { font: 800 15px Cinzel, serif; color: #fff; background: var(--maroon); border-radius: 7px; padding: 0 8px; }
+  .team-h .sp { flex: 1; }
+  .team table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .team td { padding: 6px 10px; border-top: 1px solid #f1e6d2; }
+  .ord { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; background: #fff; font-size: 13px; }
+  .ord .num { width: 32px; height: 32px; border-radius: 50%; background: var(--maroon); color: #f3dfae; display: flex; align-items: center; justify-content: center; font: 800 16px Cinzel, serif; flex: none; }
+  .res { width: 100%; border-collapse: collapse; font-size: 13px; } .res td, .res th { padding: 6px; border-bottom: 1px solid #f1e6d2; text-align: center; }
+  .res th { font-size: 11px; color: var(--maroon); text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1>Event Heads</h1>
+  <p>Keep track of your category's events.</p>
+  <input id="pin" type="password" inputmode="numeric" placeholder="Event head PIN">
+  <button id="loginBtn">Log in</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<div id="app" class="wrap">
+  <div class="top">
+    <h1><span id="catIcon"></span> <span id="catName"></span><small>Event head · <span class="fest-name"></span></small></h1>
+    <select id="catSel" hidden></select>
+    <span class="live"><span class="dot"></span><span id="ago">loading…</span></span>
+    <button id="refresh" type="button">↻</button>
+    <button id="logout" type="button">Log out</button>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div id="list"></div>
+</div>
+
+<script>
+const F = window.FEST, $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nk = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+const Q = new URLSearchParams(location.search), EMBED = Q.get('embed') === '1';
+if (EMBED) document.body.classList.add('embed');
+document.querySelectorAll('.fest-name').forEach(e => e.textContent = F.NAME || 'Culfest');
+const DIV = F.DIVISIONS || [], GRPS = [...new Set(DIV.map(d => d.group))];
+const CATS = F.CATEGORIES || [...new Set(F.EVENTS.map(e => e.category))];
+const ICON = { Music: '🎵', Literary: '📚', Dance: '💃', Dramatics: '🎭', 'Fine Arts': '🎨' };
+const divOf = dept => DIV.find(d => nk(d.dept) === nk(dept) || nk(d.name) === nk(dept) || nk(d.code) === nk(dept)) || null;
+const tz = { timeZone: 'Asia/Kolkata' };
+const fT = t => new Date(t).toLocaleString('en-IN', Object.assign({ hour: 'numeric', minute: '2-digit', hour12: true }, tz));
+const fD = t => new Date(t).toLocaleString('en-IN', Object.assign({ day: 'numeric', month: 'short' }, tz));
+let PIN = '', CAT = Q.get('cat') || '', D = null, AT = 0, OPEN = '';
+
+async function api(data) {
+  let res;
+  try { res = await fetch(F.API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ pin: PIN }, data)) }); }
+  catch (_) { throw new Error('No internet connection.'); }
+  const j = await res.json(); if (!j.ok) throw new Error(/PIN/.test(j.error || '') ? 'Wrong PIN.' : (j.error || 'Something went wrong.')); return j;
+}
+function sendHeight() { if (EMBED && parent !== window) parent.postMessage({ headsHeight: document.documentElement.scrollHeight }, '*'); }
+new ResizeObserver(sendHeight).observe(document.body);
+const evsOf = c => F.EVENTS.filter(e => e.category === c).map(e => e.name);
+
+async function load(first) {
+  try {
+    let r = await api({ action: 'head', category: CAT, events: evsOf(CAT) });
+    if (first) {
+      if (!(r.version >= 18)) throw new Error('The Google Apps Script is an old version: deploy a New version.');
+      if (r.locked && r.category !== CAT) { CAT = r.category; r = await api({ action: 'head', category: CAT, events: evsOf(CAT) }); }
+      else if (!r.locked && !CATS.includes(CAT)) { CAT = CATS[0]; r = await api({ action: 'head', category: CAT, events: evsOf(CAT) }); }
+      if (!r.locked) { $('catSel').hidden = false; $('catSel').innerHTML = CATS.map(c => `<option ${c === CAT ? 'selected' : ''}>${esc(c)}</option>`).join(''); }
+      try { sessionStorage.setItem('headPin', PIN); } catch (_) {}
+      $('login').style.display = 'none'; $('app').style.display = 'block';
+    }
+    D = r; AT = Date.now(); render();
+  } catch (e) {
+    if (first) { $('login').style.display = 'block'; $('app').style.display = 'none'; $('loginErr').textContent = e.message; }
+    else $('ago').innerHTML = '<span style="color:#ffd2cc">' + esc(e.message) + '</span>';
+  }
+}
+$('loginBtn').onclick = () => { PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…'; load(true); };
+$('pin').onkeydown = e => { if (e.key === 'Enter') $('loginBtn').click(); };
+$('logout').onclick = () => { try { sessionStorage.removeItem('headPin'); } catch (_) {} location.href = location.pathname; };
+$('refresh').onclick = () => load(false);
+$('catSel').onchange = () => { CAT = $('catSel').value; OPEN = ''; load(false); };
+let saved = ''; try { saved = sessionStorage.getItem('headPin') || ''; } catch (_) {}
+if (saved) { PIN = saved; $('login').style.display = 'none'; load(true); }
+if (EMBED) $('logout').hidden = true;
+setInterval(() => { if ($('app').style.display === 'block' && !document.hidden) load(false); }, 15000);
+setInterval(() => { if (AT) { const s = Math.round((Date.now() - AT) / 1000); $('ago').textContent = 'Live · ' + (s < 3 ? 'just now' : s + ' s ago'); } }, 1000);
+
+function gate(ev) {
+  const s = D.schedule, now = s.now || Date.now(), k = nk(ev), x = s.exempt && s.exempt[k], e = s.events && s.events[k];
+  if (x && now >= x.from && now < x.until) return `<span class="chip b">⭐ exemption till ${fT(x.until)}</span>`;
+  if (!e || !e.openAt) return s.noTime === 'closed' ? '<span class="chip r">🔒 closed</span>' : '<span class="chip n">no time set</span>';
+  if (now < e.openAt) return `<span class="chip y">⏳ opens ${fD(e.openAt)} ${fT(e.openAt)}</span>`;
+  if (now > e.closeAt) return '<span class="chip r">🔒 closed</span>';
+  return `<span class="chip g2">🟢 open till ${fT(e.closeAt)}</span>`;
+}
+function state(e) { return e.scans ? 'came' : e.absent ? 'abs' : 'pen'; }
+function teamsOf(ev, g) {
+  return DIV.filter(d => d.group === g).map(d => {
+    const m = [];
+    D.rows.forEach(r => { const x = divOf(r.department); if (!x || x.code !== d.code) return; const e = r.events.find(y => nk(y.event) === nk(ev)); if (e) m.push({ r, e, s: state(e) }); });
+    m.sort((a, b) => a.r.name.localeCompare(b.r.name));
+    return { d, m, no: D.perf[nk(ev) + '|' + g + '|' + d.code] || '' };
+  });
+}
+function render() {
+  if (!D) return;
+  $('catIcon').textContent = ICON[CAT] || '⭐'; $('catName').textContent = CAT;
+  const evs = evsOf(CAT);
+  let reg = 0, came = 0, abs = 0, done = 0;
+  D.rows.forEach(r => r.events.forEach(e => { reg++; if (e.scans) came++; else if (e.absent) abs++; }));
+  evs.forEach(ev => GRPS.forEach(g => { if ((D.results[nk(ev) + '|' + g] || []).some(x => x.rank === 1)) done++; }));
+  $('sum').innerHTML = `<div><b>${evs.length}</b>Events</div><div><b>${reg}</b>Registrations</div><div><b style="color:#1d6b34">${came}</b>Came</div><div><b style="color:#9b1c1c">${abs}</b>Didn't come</div><div><b>${done}/${evs.length * GRPS.length}</b>Results out</div>`;
+  $('list').innerHTML = evs.map(ev => `<div class="ev"><div class="ev-h"><b>${esc(ev)}</b>${gate(ev)}</div>
+    <div class="grps">${GRPS.map(g => { const t = teamsOf(ev, g), n = t.reduce((a, x) => a + x.m.length, 0), c = t.reduce((a, x) => a + x.m.filter(y => y.s === 'came').length, 0),
+        a = t.reduce((s, x) => s + x.m.filter(y => y.s === 'abs').length, 0), teams = t.filter(x => x.m.length).length, rep = t.filter(x => x.m.some(y => y.s === 'came')).length,
+        perf = t.filter(x => x.no).length, win = (D.results[nk(ev) + '|' + g] || []).find(x => x.rank === 1);
+      return `<div class="g ${OPEN === ev + '|' + g ? 'on' : ''}" data-k="${esc(ev + '|' + g)}"><div class="t">Group ${esc(g)}</div>
+        <div class="n">${n ? `<b>${n}</b> registered · <span class="ok">${c} came</span>${a ? ` · <span class="bad">${a} absent</span>` : ''}` : '<span class="muted">No registrations</span>'}</div>
+        ${n ? `<span class="chip ${rep ? (rep === teams ? 'g2' : 'y') : 'n'}">${rep}/${teams} teams reported</span><span class="chip ${perf ? 'b' : 'n'}">${perf} Perf. No.</span>` : ''}
+        ${win ? `<span class="chip g2">🏆 ${esc(win.code)}</span>` : ''}</div>`; }).join('')}</div>
+    ${OPEN.startsWith(ev + '|') ? detail(ev, OPEN.split('|')[1]) : ''}</div>`).join('');
+  sendHeight();
+}
+function detail(ev, g) {
+  const t = teamsOf(ev, g);
+  const teamHtml = t.filter(x => x.m.length).map(x => `<div class="team"><div class="team-h"><span class="tc">${esc(x.d.code)}</span><span class="sp"></span>
+      <span><span class="ok">${x.m.filter(y => y.s === 'came').length}</span>/${x.m.length} came${x.no ? ' · Perf. No. <b>' + esc(x.no) + '</b>' : ''}</span></div>
+    <table>${x.m.map(y => `<tr><td><b>${esc(y.r.name)}</b><br><small class="muted">${esc(y.r.ticket)}${y.r.roll ? ' · ' + esc(y.r.roll) : ''}</small></td><td>${esc(y.r.phone || '')}</td>
+      <td>${y.s === 'came' ? `<span class="ok">✓ Came</span><br><small class="muted">${esc([y.e.first && y.e.first.by, y.e.first && y.e.first.venue, y.e.first && y.e.first.time].filter(Boolean).join(' · '))}</small>` : y.s === 'abs' ? '<span class="bad">✗ Didn\'t come</span>' : '<span class="muted">Not yet</span>'}</td></tr>`).join('')}</table></div>`).join('')
+    || '<p class="muted">No registrations in this group.</p>';
+  const ord = t.filter(x => x.no).sort((a, b) => (parseFloat(a.no) || 1e9) - (parseFloat(b.no) || 1e9));
+  const res = (D.results[nk(ev) + '|' + g] || []).filter(r => r.avg !== '').sort((a, b) => a.rank - b.rank);
+  return `<div class="det"><div class="det-grid"><div><h4>Teams · Group ${esc(g)}</h4>${teamHtml}</div><div>
+      <h4>🎤 Performance order</h4>${ord.length ? ord.map(x => `<div class="ord"><div class="num">${esc(x.no)}</div><b>${esc(x.d.code)}</b><span class="muted">${x.m.some(y => y.s === 'came') ? '✓ reported' : 'not reported'}</span></div>`).join('') : '<p class="muted">No Perf. Nos. yet.</p>'}
+      <h4 style="margin-top:14px">🏆 Results</h4>${res.length ? `<table class="res"><tr><th>Rank</th><th>Code</th><th>Avg</th></tr>${res.map(r => `<tr><td>${['', '🥇', '🥈', '🥉'][r.rank] || r.rank}</td><td><b>${esc(r.code)}</b></td><td>${esc(r.avg)}</td></tr>`).join('')}</table>` : '<p class="muted">Not out yet.</p>'}
+    </div></div></div>`;
+}
+$('list').onclick = e => { const gEl = e.target.closest('.g'); if (!gEl) return; OPEN = OPEN === gEl.dataset.k ? '' : gEl.dataset.k; render(); };
+</script>
+</body>
+</html>
