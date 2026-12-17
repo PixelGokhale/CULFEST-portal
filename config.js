@@ -115,6 +115,9 @@ window.FEST = {
     { event: 'Mime',                                min: 4, max: 6 }
   ],
 
+  /* Championship table in the main portal: points for 1st, 2nd and 3rd place in each event */
+  CHAMPIONSHIP_POINTS: [5, 3, 1],
+
   EVENTS: [
     // LITERARY
     { name: 'Debate',                              category: 'Literary' },
