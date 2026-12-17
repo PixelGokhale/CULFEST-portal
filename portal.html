@@ -457,7 +457,7 @@ $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
   try {
     const c = await api({ action: 'check', events: CFG_EVENTS });
-    if (c.version !== undefined && c.version < 18) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    if (c.version !== undefined && c.version < 19) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
     try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
     applyCheck(c); loadStudents(); loadSender(); tab('home');
