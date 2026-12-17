@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Judges Portal</title>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f8f0e1; --paper:#fffaf1; --maroon:#7a1c1f; --maroon-d:#4a1115; --gold:#c9a15a; --gold2:#ecd49a;
+          --text:#3a1012; --muted:#7d5a46; --line:color-mix(in srgb, var(--gold) 50%, transparent);
+          --goldgrad: linear-gradient(135deg, #f0d99a, var(--gold) 55%, #a97744); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Poppins, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  body.embed { background: transparent; }
+  .wrap { max-width: 980px; margin: auto; padding: 18px 16px 40px; }
+  body.embed .wrap { padding: 0; max-width: none; }
+  input, select { padding: 11px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--text); font: 15px Poppins, sans-serif; }
+  input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,161,90,.3); }
+  button { border: 0; border-radius: 10px; padding: 11px 16px; font: 700 15px Poppins, sans-serif; cursor: pointer; background: var(--maroon); color: var(--gold2); }
+  button.ghost { background: transparent; border: 1.5px solid var(--maroon); color: var(--maroon); }
+  button.gold { background: var(--goldgrad); color: var(--maroon-d); }
+  button:disabled { opacity: .5; cursor: wait; }
+  .ok { color: #1d6b34; font-weight: 600; } .bad { color: #9b1c1c; font-weight: 600; } .muted { color: var(--muted); }
+
+  #login { max-width: 400px; margin: 12vh auto 0; background: linear-gradient(160deg, var(--maroon), var(--maroon-d)); color: #fbeedd;
+           padding: 28px; border-radius: 20px; border: 2px solid var(--gold); box-shadow: 0 20px 50px rgba(74,17,21,.28); }
+  #login h1 { margin: 0 0 6px; font: 800 24px Cinzel, serif; color: var(--gold2); text-align: center; }
+  #login p { color: #e8d6bd; margin: 0 0 18px; text-align: center; }
+  #login input, #login button { width: 100%; margin-bottom: 12px; }
+  #login button { background: var(--goldgrad); color: var(--maroon-d); }
+  #login .err { color: #ffd2cc; min-height: 20px; text-align: center; }
+
+  #app { display: none; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1.5px solid var(--line); }
+  header h1 { font: 800 20px Cinzel, serif; color: var(--maroon); margin: 0; }
+  body.embed header { display: none; }
+  .card { background: var(--paper); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 12px; font: 800 17px Cinzel, serif; color: var(--maroon); }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .names { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 640px) { .names { grid-template-columns: 1fr; } }
+  .names label { font-size: 13px; font-weight: 700; color: var(--maroon); display: block; margin-bottom: 4px; }
+  .names input { width: 100%; }
+  .tablewrap { overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: center; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--maroon); background: #fff4e0; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  th small { display: block; text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--text); font-weight: 600; margin-top: 2px; }
+  td { padding: 9px 8px; border-bottom: 1px solid #f1e6d2; text-align: center; }
+  td input { width: 86px; padding: 8px; text-align: center; font-weight: 700; }
+  td.code { font: 800 17px Cinzel, serif; color: var(--maroon); } td.pn { font: 800 18px Cinzel, serif; }
+  td.avg { font: 800 18px Cinzel, serif; color: var(--maroon); } tr.part td.avg { color: #8a5a00; }
+  .rank1 td { background: #fff4d6; } .rank2 td { background: #f3f4f6; } .rank3 td { background: #fbeee2; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .note { background: #fff1d6; color: #8a5a00; border-radius: 10px; padding: 8px 10px; font-size: 13px; margin-top: 10px; }
+
+  #printArea { display: none; }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    body { background: #fff !important; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block; color: #000; font-family: Arial, sans-serif; }
+    #printArea .pg { page-break-after: always; } #printArea .pg:last-child { page-break-after: auto; }
+    #printArea h2 { text-align: center; margin: 0; font-size: 17px; } #printArea h3 { text-align: center; margin: 6px 0; font-size: 15px; text-decoration: underline; }
+    #printArea .pm { display: flex; justify-content: space-between; font-size: 13px; margin: 8px 0; gap: 10px; flex-wrap: wrap; }
+    #printArea table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    #printArea th, #printArea td { border: 1px solid #000; padding: 7px 5px; text-align: center; color: #000; background: #fff; }
+    #printArea th { background: #eee; font-size: 11px; } #printArea th small { color: #000; }
+    #printArea tr { page-break-inside: avoid; }
+    #printArea .sigs { display: flex; justify-content: flex-end; margin-top: 50px; font-size: 13px; }
+    #printArea .sigs div { width: 220px; border-top: 1px solid #000; padding-top: 4px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1>⚖ Judges Portal</h1>
+  <p>Enter the judges' marks and print the results.</p>
+  <input id="pin" type="password" inputmode="numeric" placeholder="Judges PIN">
+  <button id="loginBtn">Log in</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<div id="app" class="wrap">
+  <header><h1>⚖ <span class="fest-name"></span> · Judges Portal</h1><button class="ghost" id="logout" type="button" style="padding:7px 12px;font-size:13px">Log out</button></header>
+
+  <div class="card">
+    <div class="toolbar"><select id="jCat"></select><select id="jEv"></select><select id="jGrp"></select>
+      <button class="ghost" id="jLoad" type="button">↻ Load</button></div>
+    <div id="jMsg" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h3>Judges for this event</h3>
+    <div class="names">
+      <div><label for="n1">Judge 1</label><input id="n1" maxlength="60" placeholder="Name of judge 1"></div>
+      <div><label for="n2">Judge 2</label><input id="n2" maxlength="60" placeholder="Name of judge 2"></div>
+      <div><label for="n3">Judge 3</label><input id="n3" maxlength="60" placeholder="Name of judge 3"></div>
+    </div>
+    <div id="nNote"></div>
+    <div class="acts"><button class="ghost" id="nSave" type="button">Save names</button><button class="ghost" id="jBlank" type="button">🖨 Print judges' mark sheets</button><span id="nMsg"></span></div>
+  </div>
+
+  <div class="card">
+    <h3>Marks</h3>
+    <div class="tablewrap"><table><thead><tr><th>Performance No.</th><th>Code</th><th id="h1">Judge 1</th><th id="h2">Judge 2</th><th id="h3">Judge 3</th><th>Total (Avg)</th></tr></thead><tbody id="jBody"></tbody></table></div>
+    <div class="acts"><button class="gold" id="jSave" type="button">💾 Save marks</button><span id="jSaved"></span></div>
+  </div>
+
+  <div class="card" id="jResCard" hidden>
+    <h3>Results · <span id="jResTitle"></span></h3>
+    <div class="tablewrap"><table><thead><tr><th>Rank</th><th>Performance No.</th><th>Code</th><th id="r1">Judge 1</th><th id="r2">Judge 2</th><th id="r3">Judge 3</th><th>Total (Avg)</th></tr></thead><tbody id="jRes"></tbody></table></div>
+    <div class="acts"><button class="gold" id="jPrint" type="button">🖨 Print results</button><button class="ghost" id="jXlsx" type="button">⬇ Download Excel</button></div>
+  </div>
+</div>
+<div id="printArea"></div>
+
+<script>
+const F = window.FEST, $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nk = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+const EMBED = /[?&]embed=1/.test(location.search);
+if (EMBED) document.body.classList.add('embed');
+document.querySelectorAll('.fest-name').forEach(e => e.textContent = F.NAME || 'Culfest');
+const DIV = F.DIVISIONS || [], GRPS = [...new Set(DIV.map(d => d.group))];
+const CATS = F.CATEGORIES || [...new Set(F.EVENTS.map(e => e.category))];
+const catOf = ev => (F.EVENTS.find(e => nk(e.name) === nk(ev)) || {}).category || '';
+let PIN = '', JPERF = {}, JRES = [], JNAMES = ['', '', ''], JDIRTY = false;
+
+async function api(data) {
+  let res;
+  try { res = await fetch(F.API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ pin: PIN }, data)) }); }
+  catch (_) { throw new Error('No internet connection.'); }
+  const j = await res.json(); if (!j.ok) throw new Error(/PIN/.test(j.error || '') ? 'Wrong PIN.' : (j.error || 'Something went wrong.')); return j;
+}
+function sendHeight() { if (EMBED && parent !== window) parent.postMessage({ judgesHeight: document.documentElement.scrollHeight }, '*'); }
+new ResizeObserver(sendHeight).observe(document.body);
+
+/* ---------- login ---------- */
+async function login(pin) {
+  PIN = pin; $('loginErr').textContent = 'Checking…';
+  try {
+    const r = await api({ action: 'whoami' });
+    if (!(r.version >= 17)) { $('loginErr').textContent = 'The Google Apps Script is an old version: deploy a New version.'; return; }
+    try { sessionStorage.setItem('judgePin', PIN); } catch (_) {}
+    $('login').style.display = 'none'; $('app').style.display = 'block'; setup(); load();
+  } catch (e) { $('loginErr').textContent = e.message; if (EMBED) { $('login').style.display = 'block'; } }
+}
+$('loginBtn').onclick = () => login($('pin').value.trim());
+$('pin').onkeydown = e => { if (e.key === 'Enter') $('loginBtn').click(); };
+$('logout').onclick = () => { try { sessionStorage.removeItem('judgePin'); } catch (_) {} location.reload(); };
+let saved = ''; try { saved = sessionStorage.getItem('judgePin') || ''; } catch (_) {}
+if (saved) { $('login').style.display = 'none'; login(saved); }
+
+/* ---------- choose event ---------- */
+function fillEv() { const cur = $('jEv').value; $('jEv').innerHTML = F.EVENTS.filter(e => e.category === $('jCat').value).map(e => `<option ${e.name === cur ? 'selected' : ''}>${esc(e.name)}</option>`).join(''); }
+function setup() {
+  if (setup.done) return; setup.done = true;
+  $('jCat').innerHTML = CATS.map(c => `<option>${esc(c)}</option>`).join('');
+  $('jGrp').innerHTML = GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('');
+  try { const s = JSON.parse(sessionStorage.getItem('judgeSel') || '{}'); if (s.cat) { $('jCat').value = s.cat; fillEv(); $('jEv').value = s.ev; $('jGrp').value = s.g; } else fillEv(); } catch (_) { fillEv(); }
+  const sw = fn => () => { if (JDIRTY && !confirm('Some marks are not saved. Throw them away?')) return; JDIRTY = false; fn && fn(); load(); };
+  $('jCat').onchange = sw(fillEv); $('jEv').onchange = sw(); $('jGrp').onchange = sw(); $('jLoad').onclick = sw();
+  $('jSave').onclick = save; $('nSave').onclick = saveNames; $('jPrint').onclick = printResults; $('jXlsx').onclick = xlsx; $('jBlank').onclick = printBlank;
+  [1, 2, 3].forEach(i => $('n' + i).oninput = () => { headers(); $('nMsg').innerHTML = '<span class="bad">Names not saved yet</span>'; });
+  $('jBody').addEventListener('input', e => { if (!e.target.dataset.j) return; JDIRTY = true; $('jSaved').innerHTML = '<span class="bad">Not saved yet</span>'; avgRow(e.target.closest('tr')); });
+  window.addEventListener('beforeunload', e => { if (JDIRTY) { e.preventDefault(); e.returnValue = ''; } });
+}
+const EV = () => $('jEv').value, G = () => $('jGrp').value;
+const key = code => nk(EV()) + '|' + G() + '|' + code;
+const fmtN = n => n === '' || n == null ? '' : String(Math.round(n * 100) / 100);
+const names = () => [1, 2, 3].map(i => $('n' + i).value.trim());
+const jLabel = i => 'Judge ' + i + (names()[i - 1] ? ' – ' + names()[i - 1] : '');
+function headers() {
+  [1, 2, 3].forEach(i => { const n = names()[i - 1]; $('h' + i).innerHTML = $('r' + i).innerHTML = 'Judge ' + i + (n ? `<small>${esc(n)}</small>` : ''); });
+}
+
+async function load() {
+  try { sessionStorage.setItem('judgeSel', JSON.stringify({ cat: $('jCat').value, ev: EV(), g: G() })); } catch (_) {}
+  $('jMsg').textContent = 'Loading…';
+  try {
+    const r = await api({ action: 'results', event: EV(), group: G() });
+    JPERF = r.perf; JRES = r.results; JNAMES = r.judges.names;
+    [1, 2, 3].forEach(i => $('n' + i).value = JNAMES[i - 1] || '');
+    $('nNote').innerHTML = r.judges.fromOtherGroup ? '<div class="note">These names were filled in from the other group of this event. Change them if different, then save.</div>' : '';
+    $('nMsg').textContent = '';
+    render();
+  } catch (e) { $('jMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+}
+function teams() {
+  return DIV.filter(d => d.group === G()).map(d => ({ code: d.code, perf: JPERF[key(d.code)] || '', res: JRES.find(x => x.code === d.code) }))
+    .filter(t => t.perf || t.res)
+    .sort((a, b) => (parseFloat(a.perf || (a.res || {}).perf) || 1e9) - (parseFloat(b.perf || (b.res || {}).perf) || 1e9) || a.code.localeCompare(b.code));
+}
+function avgRow(tr) {
+  const v = [...tr.querySelectorAll('input[data-j]')].map(i => i.value.trim()).filter(x => x !== '' && isFinite(Number(x))).map(Number);
+  tr.querySelector('.avg').textContent = v.length ? fmtN(v.reduce((a, b) => a + b, 0) / v.length) : '–';
+  tr.classList.toggle('part', v.length > 0 && v.length < 3);
+}
+function render() {
+  const t = teams(); headers();
+  $('jMsg').innerHTML = t.length ? `<b>${t.length}</b> team(s) with a Perf. No. in ${esc(EV())} · Group ${esc(G())}.`
+    : `<span class="bad">No team has a Perf. No. yet for ${esc(EV())} · Group ${esc(G())}.</span> Perf. Nos. are given at the registration desk.`;
+  $('jBody').innerHTML = t.map(x => { const r = x.res || {};
+    return `<tr data-code="${esc(x.code)}" data-perf="${esc(x.perf || r.perf || '')}"><td class="pn">${esc(x.perf || r.perf || '–')}</td><td class="code">${esc(x.code)}</td>` +
+      [1, 2, 3].map(j => `<td><input data-j="${j}" inputmode="decimal" value="${esc(fmtN(r['j' + j]))}"></td>`).join('') + '<td class="avg">–</td></tr>'; }).join('') ||
+    '<tr><td colspan="6" class="muted">Nothing to mark yet.</td></tr>';
+  $('jBody').querySelectorAll('tr[data-code]').forEach(avgRow);
+  $('jSave').disabled = !t.length; JDIRTY = false;
+  $('jSaved').textContent = JRES.length ? 'Saved' + (JRES[0].time ? ' · ' + JRES[0].time : '') : '';
+  renderRes();
+}
+const sorted = () => JRES.slice().sort((a, b) => (a.rank === '' ? 1e9 : a.rank) - (b.rank === '' ? 1e9 : b.rank) || (parseFloat(a.perf) || 1e9) - (parseFloat(b.perf) || 1e9)).filter(r => r.avg !== '');
+function renderRes() {
+  const list = sorted();
+  $('jResCard').hidden = !list.length; $('jResTitle').textContent = EV() + ' · Group ' + G();
+  $('jRes').innerHTML = list.map(r => `<tr class="${r.rank <= 3 ? 'rank' + r.rank : ''}"><td class="pn">${['', '🥇 ', '🥈 ', '🥉 '][r.rank] || ''}${esc(r.rank)}</td><td class="pn">${esc(r.perf)}</td><td class="code">${esc(r.code)}</td>
+    <td>${esc(fmtN(r.j1))}</td><td>${esc(fmtN(r.j2))}</td><td>${esc(fmtN(r.j3))}</td><td class="avg">${esc(fmtN(r.avg))}</td></tr>`).join('');
+  sendHeight();
+}
+async function saveNames(quiet) {
+  try { const r = await api({ action: 'saveJudges', event: EV(), group: G(), names: names(), gate: EMBED ? 'Main portal' : 'Judges portal' });
+        JNAMES = r.judges.names; $('nNote').innerHTML = ''; $('nMsg').innerHTML = '<span class="ok">✔ Names saved</span>'; return true; }
+  catch (e) { $('nMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; return false; }
+}
+async function save() {
+  const rows = [...$('jBody').querySelectorAll('tr[data-code]')].map(tr => { const j = [...tr.querySelectorAll('input[data-j]')].map(i => i.value.trim());
+    return { code: tr.dataset.code, perf: tr.dataset.perf, j1: j[0], j2: j[1], j3: j[2] }; });
+  const bad = rows.find(r => [r.j1, r.j2, r.j3].some(v => v !== '' && !isFinite(Number(v))));
+  if (bad) { alert('Marks for ' + bad.code + ' must be numbers.'); return; }
+  const part = rows.filter(r => [r.j1, r.j2, r.j3].some(v => v === '') && [r.j1, r.j2, r.j3].some(v => v !== ''));
+  if (part.length && !confirm(part.map(r => r.code).join(', ') + ' do not have marks from all 3 judges. Their average will use only the marks entered. Save anyway?')) return;
+  $('jSave').disabled = true; $('jSaved').textContent = 'Saving…';
+  try {
+    if (names().join('|') !== JNAMES.join('|')) await saveNames();
+    const r = await api({ action: 'saveResults', event: EV(), category: catOf(EV()), group: G(), rows, gate: EMBED ? 'Main portal' : 'Judges portal' });
+    JRES = r.results; JDIRTY = false; render(); $('jSaved').innerHTML = '<span class="ok">✔ Saved and ranked</span>';
+  } catch (e) { $('jSaved').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+  $('jSave').disabled = false;
+}
+
+/* ---------- print / Excel ---------- */
+const head = (title, sub) => `<h2>${esc(F.COLLEGE_NAME || '')}</h2><h2 style="font-size:14px;margin-top:3px">${esc(F.NAME || '')} – ${esc(F.SUBTITLE || '')}</h2><h3>${esc(title)}</h3>${sub ? `<div class="pm">${sub}</div>` : ''}`;
+function printHtml(html) { $('printArea').innerHTML = html; window.print(); }
+const thJ = i => `<th>Judge ${i}${names()[i - 1] ? `<small>${esc(names()[i - 1])}</small>` : ''}</th>`;
+function printResults() {
+  if (JDIRTY && !confirm('Some marks are not saved, so the printed results will not include them. Print anyway?')) return;
+  const list = sorted();
+  printHtml(head('RESULTS – ' + EV().toUpperCase() + ' – GROUP ' + G(),
+      `<span>Category: <b>${esc(catOf(EV()))}</b></span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
+    `<table><thead><tr><th>Rank</th><th>Performance No.</th><th>Code</th>${thJ(1)}${thJ(2)}${thJ(3)}<th>Total (Avg)</th></tr></thead><tbody>` +
+    list.map(r => `<tr><td><b>${esc(r.rank)}</b></td><td>${esc(r.perf)}</td><td><b>${esc(r.code)}</b></td><td>${esc(fmtN(r.j1))}</td><td>${esc(fmtN(r.j2))}</td><td>${esc(fmtN(r.j3))}</td><td><b>${esc(fmtN(r.avg))}</b></td></tr>`).join('') +
+    '</tbody></table><div class="sigs"><div>Event Coordinator</div></div>');
+}
+function printBlank() {
+  const t = teams(), rows = t.length ? t : DIV.filter(d => d.group === G()).map(d => ({ code: d.code, perf: '' }));
+  const page = n => `<div class="pg">${head("JUDGE'S MARK SHEET – " + EV().toUpperCase() + ' – GROUP ' + G(),
+      `<span><b>Judge ${n}</b>${names()[n - 1] ? ': ' + esc(names()[n - 1]) : ': ______________________'}</span><span>Category: ${esc(catOf(EV()))}</span>`)}
+    <table><thead><tr><th style="width:18%">Performance No.</th><th style="width:16%">Code</th><th style="width:20%">Marks</th><th>Remarks</th></tr></thead><tbody>
+    ${rows.map(x => `<tr style="height:40px"><td><b>${esc(x.perf || (x.res || {}).perf || '')}</b></td><td><b>${esc(x.code)}</b></td><td></td><td></td></tr>`).join('')}</tbody></table></div>`;
+  printHtml(page(1) + page(2) + page(3));
+}
+function xlsx() {
+  if (!window.XLSX) { alert('The Excel maker did not load. Check the internet and refresh.'); return; }
+  const list = sorted();
+  const ws = XLSX.utils.aoa_to_sheet([['Rank', 'Performance No.', 'Code', jLabel(1), jLabel(2), jLabel(3), 'Total (Avg)']].concat(list.map(r => [r.rank, r.perf, r.code, r.j1, r.j2, r.j3, r.avg])));
+  ws['!cols'] = [8, 16, 10, 22, 22, 22, 13].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Results');
+  XLSX.writeFile(wb, ('Results_' + EV() + '_Group_' + G()).replace(/[^A-Za-z0-9_-]+/g, '_') + '.xlsx');
+}
+</script>
+</body>
+</html>
