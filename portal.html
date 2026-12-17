@@ -206,7 +206,7 @@
   <nav class="nav">
     <div class="ng"><span>Start</span><div><button id="t-home" class="active" onclick="tab('home')">🏠 Home</button></div></div>
     <div class="ng"><span>QR passes</span><div><button id="t-list" onclick="tab('list')">Students</button><button id="t-upload" onclick="tab('upload')">Upload sheet</button><button id="t-find" onclick="tab('find')">Find student</button></div></div>
-    <div class="ng"><span>Event day</span><div><button id="t-live" onclick="tab('live')">📊 Live overview</button><button id="t-ctrl" onclick="tab('ctrl')">🎛 Event control</button><button id="t-sheets" onclick="tab('sheets')">📋 Event sheets</button><button id="t-judge" onclick="tab('judge')">🏆 Judging &amp; results</button><button id="t-champ" onclick="tab('champ')">🏅 Championship</button><button id="t-times" onclick="tab('times')">Scanner times</button><button id="t-groups" onclick="tab('groups')">Group events</button></div></div>
+    <div class="ng"><span>Event day</span><div><button id="t-live" onclick="tab('live')">📊 Live overview</button><button id="t-ctrl" onclick="tab('ctrl')">🎛 Event control</button><button id="t-sheets" onclick="tab('sheets')">📋 Event sheets</button><button id="t-judge" onclick="tab('judge')">⚖ Judges portal</button><button id="t-champ" onclick="tab('champ')">🏅 Championship</button><button id="t-times" onclick="tab('times')">Scanner times</button><button id="t-groups" onclick="tab('groups')">Group events</button></div></div>
     <div class="ng"><span>Setup</span><div><button id="t-check" onclick="tab('check')">Check data</button></div></div>
   </nav>
 
@@ -237,7 +237,7 @@
       <div class="tile" onclick="tab('ctrl')"><div class="ic">🎛</div><b>Event control</b><small>Run any event's sheet from here: attendance, Perf. No., didn't come, and the anchor's order.</small></div>
       <div class="tile" onclick="tab('champ')"><div class="ic">🏅</div><b>Championship</b><small>Points from all results: overall department ranking for Group A and Group B.</small></div>
       <div class="tile" onclick="tab('sheets')"><div class="ic">📋</div><b>Event sheets</b><small>Download who registered, who scanned their QR and where.</small></div>
-      <div class="tile" onclick="tab('judge')"><div class="ic">🏆</div><b>Judging &amp; results</b><small>Enter the 3 judges' marks, get the average and ranking, print results.</small></div>
+      <div class="tile" onclick="tab('judge')"><div class="ic">⚖</div><b>Judges portal</b><small>Judges' names, their marks, average and ranking, print results.</small></div>
       <div class="tile" onclick="tab('list')"><div class="ic">✉</div><b>QR passes</b><small>Upload the registrations and email QR passes.</small></div>
       <div class="tile" onclick="tab('times')"><div class="ic">⏰</div><b>Scanner times</b><small>When each event's scanner opens and closes; exemptions.</small></div>
     </div>
@@ -245,6 +245,7 @@
       <h3>Links to share</h3>
       <div class="linkrow"><b style="width:120px">Admin portal</b><code id="uAdmin"></code><button class="ghost sm" type="button" onclick="copyLink('uAdmin')">Copy</button></div>
       <div class="linkrow"><b style="width:120px">Anchor</b><code id="uAnchor"></code><button class="ghost sm" type="button" onclick="copyLink('uAnchor')">Copy</button></div>
+      <div class="linkrow"><b style="width:120px">Judges portal</b><code id="uJudges"></code><button class="ghost sm" type="button" onclick="copyLink('uJudges')">Copy</button></div>
       <p class="muted" style="font-size:13px;margin-bottom:0">Never share this main portal link or its PIN with volunteers.</p>
     </div>
   </div>
@@ -307,25 +308,13 @@
     </div>
   </div>
 
-  <!-- JUDGING -->
+  <!-- JUDGING (the judges portal, inside the main portal) -->
   <div id="v-judge" hidden>
-    <div class="card">
-      <h3>Judging &amp; results</h3>
-      <p class="muted" style="margin-top:0">1) The registration desk gives each team its <b>Perf. No.</b> in the admin portal. 2) Print the <b>judges' mark sheet</b> and give it to the 3 judges. 3) After the event type each judge's marks here and press <b>Save</b>. The average and the ranking are worked out automatically.</p>
-      <div class="toolbar">
-        <select id="jCat"></select><select id="jEv"></select><select id="jGrp"></select>
-        <button class="ghost" id="jLoad" type="button">↻ Load</button>
-        <button class="ghost" id="jBlank" type="button">🖨 Judges' mark sheets</button>
-      </div>
-      <div id="jMsg" style="margin:10px 0"></div>
-      <div class="tablewrap" style="max-height:none"><table class="jt"><thead><tr><th>Performance No.</th><th>Code</th><th>Judge 1</th><th>Judge 2</th><th>Judge 3</th><th>Total (Avg)</th></tr></thead><tbody id="jBody"></tbody></table></div>
-      <div class="acts" style="margin-top:12px"><button class="gold" id="jSave" type="button">💾 Save marks</button><span id="jSaved" style="align-self:center"></span></div>
+    <div class="card" style="padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span class="muted" style="font-size:13px;flex:1">This is the Judges portal. The person entering marks can also use it on its own with the Judges PIN.</span>
+      <a class="ghost" id="lnkJudges2" target="_blank" style="text-decoration:none;font-weight:700;color:var(--maroon);border:1.5px solid var(--maroon);border-radius:10px;padding:7px 12px;font-size:13px">Open in new tab ↗</a>
     </div>
-    <div class="card" id="jResCard" hidden>
-      <h3>Results · <span id="jResTitle"></span></h3>
-      <div class="tablewrap" style="max-height:none"><table class="jt"><thead><tr><th>Rank</th><th>Performance No.</th><th>Code</th><th>Judge 1</th><th>Judge 2</th><th>Judge 3</th><th>Total (Avg)</th></tr></thead><tbody id="jRes"></tbody></table></div>
-      <div class="acts" style="margin-top:12px"><button class="gold" id="jPrint" type="button">🖨 Print results</button><button class="ghost" id="jXlsx" type="button">⬇ Download Excel</button></div>
-    </div>
+    <iframe id="judgeFrame" title="Judges portal" style="width:100%;border:0;min-height:600px;display:block"></iframe>
   </div>
 
   <div id="v-list" hidden>
@@ -457,7 +446,7 @@ $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
   try {
     const c = await api({ action: 'check', events: CFG_EVENTS });
-    if (c.version !== undefined && c.version < 16) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    if (c.version !== undefined && c.version < 17) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
     try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
     applyCheck(c); loadStudents(); loadSender(); tab('home');
@@ -850,7 +839,7 @@ setInterval(() => { if (SCH && !$('v-times').hidden && !DIRTY) drawTimes(); }, 3
 /* ---------- home ---------- */
 const urlOf = f => new URL(f, location.href).href;
 $('lnkAdmin').href = urlOf('admin.html'); $('lnkAnchor').href = urlOf('anchor.html');
-$('uAdmin').textContent = urlOf('admin.html'); $('uAnchor').textContent = urlOf('anchor.html');
+$('uAdmin').textContent = urlOf('admin.html'); $('uAnchor').textContent = urlOf('anchor.html'); $('uJudges').textContent = urlOf('judges.html'); $('lnkJudges2').href = urlOf('judges.html');
 function copyLink(id) { const t = $(id).textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('Copied:\n' + t), () => prompt('Copy this link:', t)); }
 
 /* ---------- shared helpers for sheets + judging ---------- */
@@ -934,104 +923,13 @@ function esPrint() {
     rows.map(r => '<tr>' + r.map((v, i) => `<td class="${[0, 4, 6].includes(i) ? 'l' : ''}">${esc(v)}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
 }
 
-/* ---------- judging & results ---------- */
-let JPERF = {}, JRES = [], JDIRTY = false;
+/* ---------- judging: the judges portal is shown inside this page ---------- */
 function jInit() {
-  if (!jInit.done) {
-    $('jCat').innerHTML = CATLIST.map(c => `<option>${esc(c)}</option>`).join('');
-    fillEv($('jCat'), $('jEv'), false);
-    $('jGrp').innerHTML = GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('');
-    const sw = fn => () => { if (JDIRTY && !confirm('You have marks that are not saved. Throw them away?')) return; JDIRTY = false; fn && fn(); jLoad(); };
-    $('jCat').onchange = sw(() => fillEv($('jCat'), $('jEv'), false));
-    $('jEv').onchange = sw(); $('jGrp').onchange = sw();
-    $('jLoad').onclick = sw(); $('jSave').onclick = jSave; $('jPrint').onclick = jPrintRes; $('jXlsx').onclick = jXlsx; $('jBlank').onclick = jBlank;
-    $('jBody').addEventListener('input', e => { if (!e.target.dataset.j) return; JDIRTY = true; $('jSaved').innerHTML = '<span class="bad">Not saved yet</span>'; jAvgRow(e.target.closest('tr')); });
-    window.addEventListener('beforeunload', e => { if (JDIRTY) { e.preventDefault(); e.returnValue = ''; } });
-    jInit.done = true;
-  }
-  if (!JDIRTY) jLoad();
+  try { sessionStorage.setItem('judgePin', PIN); } catch (_) {}
+  const f = $('judgeFrame');
+  if (!f.src) f.src = 'judges.html?embed=1';
 }
-const jEvent = () => $('jEv').value, jGroup = () => $('jGrp').value;
-const jKey = code => nk(jEvent()) + '|' + jGroup() + '|' + code;
-const fmtN = n => n === '' || n == null ? '' : String(Math.round(n * 100) / 100);
-async function jLoad() {
-  $('jMsg').textContent = 'Loading…';
-  try { const r = await api({ action: 'results', event: jEvent(), group: jGroup() }); JPERF = r.perf; JRES = r.results; jRender(); }
-  catch (e) { $('jMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
-}
-function jTeams() {
-  return DIV.filter(d => d.group === jGroup()).map(d => ({ code: d.code, perf: JPERF[jKey(d.code)] || '', res: JRES.find(x => x.code === d.code) }))
-    .filter(t => t.perf || t.res)
-    .sort((a, b) => (parseFloat(a.perf || (a.res || {}).perf) || 1e9) - (parseFloat(b.perf || (b.res || {}).perf) || 1e9) || a.code.localeCompare(b.code));
-}
-function jAvgRow(tr) {
-  const v = [...tr.querySelectorAll('input[data-j]')].map(i => i.value.trim()).filter(x => x !== '' && isFinite(Number(x))).map(Number);
-  const cell = tr.querySelector('.avg');
-  cell.textContent = v.length ? fmtN(v.reduce((a, b) => a + b, 0) / v.length) : '–';
-  tr.classList.toggle('part', v.length > 0 && v.length < 3);
-  cell.title = v.length && v.length < 3 ? 'Average of ' + v.length + ' judge(s) only' : '';
-}
-function jRender() {
-  const teams = jTeams();
-  $('jMsg').innerHTML = teams.length ? `<b>${teams.length}</b> team(s) with a Perf. No. in ${esc(jEvent())} · Group ${esc(jGroup())}.`
-    : `<span class="bad">No team has a Perf. No. yet for ${esc(jEvent())} · Group ${esc(jGroup())}.</span> Perf. Nos. are given in the admin portal.`;
-  $('jBody').innerHTML = teams.map(t => { const r = t.res || {};
-    return `<tr data-code="${esc(t.code)}" data-perf="${esc(t.perf || r.perf || '')}"><td class="pn">${esc(t.perf || r.perf || '–')}</td><td class="code">${esc(t.code)}</td>` +
-      [1, 2, 3].map(j => `<td><input data-j="${j}" inputmode="decimal" value="${esc(fmtN(r['j' + j]))}"></td>`).join('') + '<td class="avg">–</td></tr>'; }).join('');
-  $('jBody').querySelectorAll('tr').forEach(jAvgRow);
-  $('jSave').disabled = !teams.length;
-  JDIRTY = false; $('jSaved').textContent = JRES.length ? 'Saved' + (JRES[0].time ? ' · ' + JRES[0].time : '') : '';
-  jRenderRes();
-}
-function jSorted() { return JRES.slice().sort((a, b) => (a.rank === '' ? 1e9 : a.rank) - (b.rank === '' ? 1e9 : b.rank) || (parseFloat(a.perf) || 1e9) - (parseFloat(b.perf) || 1e9)); }
-function jRenderRes() {
-  const list = jSorted().filter(r => r.avg !== '');
-  $('jResCard').hidden = !list.length;
-  $('jResTitle').textContent = jEvent() + ' · Group ' + jGroup();
-  $('jRes').innerHTML = list.map(r => `<tr class="${r.rank <= 3 ? 'rank' + r.rank : ''}"><td class="pn">${r.rank === 1 ? '<span class="medal">🥇</span> ' : r.rank === 2 ? '<span class="medal">🥈</span> ' : r.rank === 3 ? '<span class="medal">🥉</span> ' : ''}${esc(r.rank)}</td>
-    <td class="pn">${esc(r.perf)}</td><td class="code">${esc(r.code)}</td><td>${esc(fmtN(r.j1))}</td><td>${esc(fmtN(r.j2))}</td><td>${esc(fmtN(r.j3))}</td><td class="avg">${esc(fmtN(r.avg))}</td></tr>`).join('');
-}
-async function jSave() {
-  const rows = [...$('jBody').querySelectorAll('tr')].map(tr => { const j = [...tr.querySelectorAll('input[data-j]')].map(i => i.value.trim());
-    return { code: tr.dataset.code, perf: tr.dataset.perf, j1: j[0], j2: j[1], j3: j[2] }; });
-  const bad = rows.find(r => [r.j1, r.j2, r.j3].some(v => v !== '' && !isFinite(Number(v))));
-  if (bad) { alert('Marks for ' + bad.code + ' must be numbers.'); return; }
-  const missing = rows.filter(r => [r.j1, r.j2, r.j3].some(v => v === '') && [r.j1, r.j2, r.j3].some(v => v !== ''));
-  if (missing.length && !confirm(missing.map(r => r.code).join(', ') + ' do not have marks from all 3 judges. Their average will use only the marks entered. Save anyway?')) return;
-  $('jSave').disabled = true; $('jSaved').textContent = 'Saving…';
-  try {
-    const r = await api({ action: 'saveResults', event: jEvent(), category: catOf2(jEvent()), group: jGroup(), rows, gate: 'Main portal' });
-    JRES = r.results; JDIRTY = false; jRender(); $('jSaved').innerHTML = '<span class="ok">✔ Saved and ranked</span>';
-  } catch (e) { $('jSaved').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
-  $('jSave').disabled = false;
-}
-const RES_HEAD = ['Rank', 'Performance No.', 'Code', 'Judge 1', 'Judge 2', 'Judge 3', 'Total (Avg)'];
-function jPrintRes() {
-  if (JDIRTY && !confirm('Some marks are not saved, so the printed results will not include them. Print anyway?')) return;
-  const list = jSorted().filter(r => r.avg !== '');
-  printHtml(head('RESULTS – ' + jEvent().toUpperCase() + ' – GROUP ' + jGroup(),
-      `<span>Category: <b>${esc(catOf2(jEvent()))}</b></span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
-    '<table><thead><tr>' + RES_HEAD.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
-    list.map(r => `<tr><td><b>${esc(r.rank)}</b></td><td>${esc(r.perf)}</td><td><b>${esc(r.code)}</b></td><td>${esc(fmtN(r.j1))}</td><td>${esc(fmtN(r.j2))}</td><td>${esc(fmtN(r.j3))}</td><td><b>${esc(fmtN(r.avg))}</b></td></tr>`).join('') +
-    '</tbody></table><div class="sigs"><div>Judge 1</div><div>Judge 2</div><div>Judge 3</div><div>Event Coordinator</div></div>');
-}
-function jXlsx() {
-  if (!window.XLSX) { alert('The Excel maker did not load. Check the internet and refresh.'); return; }
-  const list = jSorted().filter(r => r.avg !== '');
-  const ws = XLSX.utils.aoa_to_sheet([RES_HEAD].concat(list.map(r => [r.rank, r.perf, r.code, r.j1, r.j2, r.j3, r.avg])));
-  ws['!cols'] = [8, 16, 10, 10, 10, 10, 13].map(w => ({ wch: w }));
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Results');
-  XLSX.writeFile(wb, 'Results_' + safeName(jEvent()) + '_Group_' + jGroup() + '.xlsx');
-}
-function jBlank() {
-  const teams = jTeams();
-  const rows = teams.length ? teams : DIV.filter(d => d.group === jGroup()).map(d => ({ code: d.code, perf: '' }));
-  const page = n => `<div class="pg">${head("JUDGE'S MARK SHEET – " + jEvent().toUpperCase() + ' – GROUP ' + jGroup(), `<span><b>Judge ${n}</b></span><span>Name: ______________________</span><span>Category: ${esc(catOf2(jEvent()))}</span>`)}
-    <table><thead><tr><th style="width:18%">Performance No.</th><th style="width:16%">Code</th><th style="width:20%">Marks</th><th>Remarks</th></tr></thead><tbody>
-    ${rows.map(t => `<tr style="height:40px"><td><b>${esc(t.perf || (t.res || {}).perf || '')}</b></td><td><b>${esc(t.code)}</b></td><td></td><td></td></tr>`).join('')}
-    </tbody></table><div class="sigs"><div>Signature of Judge ${n}</div></div></div>`;
-  printHtml(page(1) + page(2) + page(3));
-}
+window.addEventListener('message', e => { if (e.data && e.data.judgesHeight) $('judgeFrame').style.height = (e.data.judgesHeight + 20) + 'px'; });
 
 /* ---------- scanner state chip (shared) ---------- */
 function gateChip(ev, sched) {
