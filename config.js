@@ -3,7 +3,7 @@
 //  Keep every ' quote and , comma. If the page goes blank, one is missing.
 // =====================================================================
 window.FEST = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbwv3uo4T3cjzL2fpHgpcZ86T07TACmYd97EJadpTl2XmYUqyBQCTVF8InJ8x35Enj5ZQw/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbzx2ZZ8ERFXvkRW-CwBGajqptDJo5hAAAJOAjkoQw0LNJ8nJ_uFV3DB7TguMXEVUv8WQw/exec',
 
   /* ---------- Basic details ---------- */
   NAME:         'Culfest 2026',
