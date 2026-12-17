@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Pass Portal</title>
+<title>Main Portal</title>
 <script src="config.js"></script>
 <script src="groups.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -42,6 +42,72 @@
   header h1 { font: 800 20px Cinzel, serif; color: var(--maroon); margin: 0; display: flex; align-items: center; gap: 10px; }
   header h1 img { height: 40px; }
   .tabs { display: flex; flex-wrap: wrap; background: var(--maroon); border-radius: 12px; padding: 4px; }
+  .nav { display: flex; flex-wrap: wrap; gap: 6px 14px; background: linear-gradient(160deg, var(--maroon), var(--maroon-d)); border-radius: 14px; padding: 10px 12px; margin-bottom: 14px; }
+  .nav .ng > span { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: rgba(236,212,154,.7); margin: 0 0 4px 4px; }
+  .nav .ng > div { display: flex; flex-wrap: wrap; gap: 4px; }
+  .nav button { background: transparent; color: var(--gold2); padding: 8px 12px; font-size: 14px; }
+  .nav button:hover { background: rgba(255,255,255,.08); }
+  .nav button.active { background: var(--goldgrad); color: var(--maroon-d); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .tile { display: block; text-decoration: none; color: inherit; background: var(--paper); border: 1.5px solid var(--line); border-radius: 16px; padding: 18px; cursor: pointer; transition: transform .1s, box-shadow .1s; }
+  .tile:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(74,17,21,.12); }
+  .tile .ic { font-size: 30px; } .tile b { display: block; font: 800 17px Cinzel, serif; color: var(--maroon); margin: 6px 0 4px; } .tile small { color: var(--muted); font-size: 13px; }
+  .tile.big { background: linear-gradient(160deg, var(--maroon), var(--maroon-d)); color: #f3dfae; border-color: var(--gold); }
+  .tile.big b { color: var(--gold2); } .tile.big small { color: #e8d6bd; }
+  .linkrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; font-size: 14px; }
+  .linkrow code { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; word-break: break-all; flex: 1; min-width: 200px; }
+  .es-t td, .es-t th { white-space: nowrap; font-size: 13px; }
+  .lv-t td, .lv-t th { vertical-align: top; } .lv-t td.ev b { color: var(--maroon); } .lv-t td.ev small { color: var(--muted); }
+  .lv-t tr.catrow td { background: #f3e6cc; font: 800 14px Cinzel, serif; color: var(--maroon); }
+  .lvc { cursor: pointer; border-radius: 10px; padding: 6px 8px; min-width: 190px; } .lvc:hover { background: #fff4e0; }
+  .lvc .n { font-size: 13px; } .lvc .n b { font-size: 15px; }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; margin: 2px 2px 0 0; white-space: nowrap; }
+  .chip.g { background: #e3f4e7; color: #1d6b34; } .chip.r { background: #fde8e8; color: #9b1c1c; } .chip.y { background: #fff1d6; color: #8a5a00; } .chip.b { background: #e8eefc; color: #1e3a8a; } .chip.n { background: #efe9df; color: #7d5a46; }
+  .ec-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .ec-grid { grid-template-columns: 1fr; } }
+  .ec-anchor { position: sticky; top: 10px; }
+  .ec-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+  .ec-stats div { background: #fff8ea; border: 1px solid var(--line); border-radius: 10px; padding: 6px; text-align: center; font-size: 11px; color: var(--muted); }
+  .ec-stats b { display: block; font: 800 20px Cinzel, serif; color: var(--maroon); }
+  .eteam { border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 10px; background: #fff; overflow: hidden; }
+  .eteam-h { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #fff4e0; cursor: pointer; flex-wrap: wrap; }
+  .eteam-h .tc { font: 800 16px Cinzel, serif; color: #fff; background: var(--maroon); border-radius: 8px; padding: 1px 9px; }
+  .eteam-h .sp { flex: 1; } .eteam-h .cnt { font-size: 13px; font-weight: 700; }
+  .eteam-h input { width: 60px; padding: 5px; text-align: center; font-weight: 800; }
+  .eteam table { width: 100%; border-collapse: collapse; font-size: 13px; } .eteam td, .eteam th { padding: 7px 9px; border-top: 1px solid #f1e6d2; text-align: left; }
+  .eteam th { font-size: 11px; text-transform: uppercase; color: var(--maroon); }
+  .eteam td.act { text-align: right; white-space: nowrap; } .eteam td.act button { padding: 5px 9px; font-size: 12px; margin-left: 4px; }
+  .ord { display: flex; gap: 10px; align-items: center; padding: 8px; border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: #fff; }
+  .ord .num { width: 40px; height: 40px; border-radius: 50%; background: var(--maroon); color: #f3dfae; display: flex; align-items: center; justify-content: center; font: 800 20px Cinzel, serif; flex: none; }
+  .ord b { font: 800 16px Cinzel, serif; color: var(--maroon); } .ord small { display: block; color: var(--muted); font-size: 12px; }
+  .ord.un .num { background: #e8e1d8; color: #7d5a46; }
+  #lvOnly { width: 18px; height: 18px; padding: 0; flex: none; }
+  .cpin { width: 56px; padding: 6px; text-align: center; font-weight: 700; }
+  .ch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; } @media (max-width: 760px) { .ch-grid { grid-template-columns: 1fr; } }
+  .ch-grid h4 { margin: 0 0 8px; font: 800 18px Cinzel, serif; color: var(--maroon); }
+  .ch-t td, .ch-t th { text-align: center; } .ch-t td.code { font: 800 16px Cinzel, serif; color: var(--maroon); } .ch-t td.pts { font: 800 18px Cinzel, serif; color: var(--maroon); }
+  .jt input { width: 86px; padding: 8px; text-align: center; font-weight: 700; }
+  .jt td, .jt th { text-align: center; } .jt td.code { font: 800 17px Cinzel, serif; color: var(--maroon); }
+  .jt td.avg { font: 800 18px Cinzel, serif; color: var(--maroon); } .jt tr.part td.avg { color: #8a5a00; }
+  .jt td.pn { font: 800 18px Cinzel, serif; }
+  .rank1 td { background: #fff4d6 !important; } .rank2 td { background: #f3f4f6 !important; } .rank3 td { background: #fbeee2 !important; }
+  .medal { font-size: 18px; }
+  #printArea { display: none; }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    body { background: #fff !important; }
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block; color: #000; font-family: Arial, sans-serif; }
+    #printArea .pg { page-break-after: always; } #printArea .pg:last-child { page-break-after: auto; }
+    #printArea h2 { text-align: center; margin: 0; font-size: 17px; } #printArea h3 { text-align: center; margin: 6px 0; font-size: 15px; text-decoration: underline; }
+    #printArea .pm { display: flex; justify-content: space-between; font-size: 13px; margin: 8px 0; gap: 10px; }
+    #printArea table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    #printArea th, #printArea td { border: 1px solid #000; padding: 7px 5px; text-align: center; }
+    #printArea th { background: #eee; } #printArea tr { page-break-inside: avoid; }
+    #printArea td.l { text-align: left; }
+    #printArea .sigs { display: flex; justify-content: space-between; margin-top: 50px; font-size: 13px; gap: 16px; }
+    #printArea .sigs div { flex: 1; border-top: 1px solid #000; padding-top: 4px; text-align: center; }
+  }
   .tabs button { background: transparent; color: var(--gold2); padding: 9px 14px; }
   .tabs button.active { background: var(--goldgrad); color: var(--maroon-d); }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
@@ -126,8 +192,8 @@
 <body>
 
 <div id="login">
-  <h1>Pass Portal</h1>
-  <p>Look up registered students and email their QR pass.</p>
+  <h1>Main Portal</h1>
+  <p>QR passes, event sheets, judging and results.</p>
   <input id="pin" type="password" inputmode="numeric" placeholder="Admin PIN">
   <button id="loginBtn">Log in</button>
   <div class="err" id="loginErr"></div>
@@ -135,16 +201,14 @@
 
 <div id="app" class="wrap">
   <header>
-    <h1><img id="logo" alt="" hidden><span><span id="fname"></span> · Pass Portal</span></h1>
-    <div class="tabs">
-      <button id="t-list" class="active" onclick="tab('list')">Students</button>
-      <button id="t-upload" onclick="tab('upload')">Upload sheet</button>
-      <button id="t-find" onclick="tab('find')">Find student</button>
-      <button id="t-groups" onclick="tab('groups')">Group events</button>
-      <button id="t-times" onclick="tab('times')">Scanner times</button>
-      <button id="t-check" onclick="tab('check')">Check data</button>
-    </div>
+    <h1><img id="logo" alt="" hidden><span><span id="fname"></span> · Main Portal</span></h1>
   </header>
+  <nav class="nav">
+    <div class="ng"><span>Start</span><div><button id="t-home" class="active" onclick="tab('home')">🏠 Home</button></div></div>
+    <div class="ng"><span>QR passes</span><div><button id="t-list" onclick="tab('list')">Students</button><button id="t-upload" onclick="tab('upload')">Upload sheet</button><button id="t-find" onclick="tab('find')">Find student</button></div></div>
+    <div class="ng"><span>Event day</span><div><button id="t-live" onclick="tab('live')">📊 Live overview</button><button id="t-ctrl" onclick="tab('ctrl')">🎛 Event control</button><button id="t-sheets" onclick="tab('sheets')">📋 Event sheets</button><button id="t-judge" onclick="tab('judge')">🏆 Judging &amp; results</button><button id="t-champ" onclick="tab('champ')">🏅 Championship</button><button id="t-times" onclick="tab('times')">Scanner times</button><button id="t-groups" onclick="tab('groups')">Group events</button></div></div>
+    <div class="ng"><span>Setup</span><div><button id="t-check" onclick="tab('check')">Check data</button></div></div>
+  </nav>
 
   <div class="stats">
     <div class="stat"><b id="sStu">–</b><span>Students in form</span></div>
@@ -164,7 +228,107 @@
   </div>
 
   <!-- STUDENT LIST -->
-  <div id="v-list">
+  <!-- HOME -->
+  <div id="v-home">
+    <div class="tiles">
+      <a class="tile big" id="lnkAdmin" target="_blank"><div class="ic">📷</div><b>Admin portal</b><small>For the registration desk at each event: scanner, team sheet and performance numbers.</small></a>
+      <a class="tile big" id="lnkAnchor" target="_blank"><div class="ic">🎤</div><b>Anchor</b><small>Live performance order for the stage.</small></a>
+      <div class="tile" onclick="tab('live')"><div class="ic">📊</div><b>Live overview</b><small>Every event and group at a glance: attendance, teams reported, scanners, results.</small></div>
+      <div class="tile" onclick="tab('ctrl')"><div class="ic">🎛</div><b>Event control</b><small>Run any event's sheet from here: attendance, Perf. No., didn't come, and the anchor's order.</small></div>
+      <div class="tile" onclick="tab('champ')"><div class="ic">🏅</div><b>Championship</b><small>Points from all results: overall department ranking for Group A and Group B.</small></div>
+      <div class="tile" onclick="tab('sheets')"><div class="ic">📋</div><b>Event sheets</b><small>Download who registered, who scanned their QR and where.</small></div>
+      <div class="tile" onclick="tab('judge')"><div class="ic">🏆</div><b>Judging &amp; results</b><small>Enter the 3 judges' marks, get the average and ranking, print results.</small></div>
+      <div class="tile" onclick="tab('list')"><div class="ic">✉</div><b>QR passes</b><small>Upload the registrations and email QR passes.</small></div>
+      <div class="tile" onclick="tab('times')"><div class="ic">⏰</div><b>Scanner times</b><small>When each event's scanner opens and closes; exemptions.</small></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Links to share</h3>
+      <div class="linkrow"><b style="width:120px">Admin portal</b><code id="uAdmin"></code><button class="ghost sm" type="button" onclick="copyLink('uAdmin')">Copy</button></div>
+      <div class="linkrow"><b style="width:120px">Anchor</b><code id="uAnchor"></code><button class="ghost sm" type="button" onclick="copyLink('uAnchor')">Copy</button></div>
+      <p class="muted" style="font-size:13px;margin-bottom:0">Never share this main portal link or its PIN with volunteers.</p>
+    </div>
+  </div>
+
+  <!-- LIVE OVERVIEW -->
+  <div id="v-live" hidden>
+    <div class="card">
+      <h3>Live overview</h3>
+      <div class="toolbar"><select id="lvCat"></select><label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="lvOnly"> Only events with registrations</label>
+        <span class="muted" id="lvAgo" style="margin-left:auto;font-size:13px"></span><button class="ghost sm" id="lvRef" type="button">↻</button></div>
+      <p class="muted" style="font-size:13px">Updates every 10 seconds. Click a group cell to open that event in Event control.</p>
+      <div class="tablewrap" style="max-height:none"><table class="lv-t"><thead><tr><th>Event</th><th>Scanner</th><th>Group A</th><th>Group B</th></tr></thead><tbody id="lvBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- EVENT CONTROL -->
+  <div id="v-ctrl" hidden>
+    <div class="card">
+      <div class="toolbar"><select id="ecCat"></select><select id="ecEv"></select><select id="ecGrp"></select>
+        <span class="muted" id="ecAgo" style="margin-left:auto;font-size:13px"></span><button class="ghost sm" id="ecRef" type="button">↻ Refresh</button></div>
+    </div>
+    <div class="ec-grid">
+      <div class="card">
+        <h3 id="ecTitle"></h3>
+        <div class="ec-stats" id="ecStats"></div>
+        <div id="ecBody"></div>
+      </div>
+      <div class="card ec-anchor">
+        <h3>🎤 Anchor view</h3>
+        <p class="muted" style="font-size:12px;margin-top:-6px">Exactly what the anchor sees: the performance order.</p>
+        <div id="ecOrder"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAMPIONSHIP -->
+  <div id="v-champ" hidden>
+    <div class="card">
+      <h3>Championship</h3>
+      <p class="muted" style="margin-top:0">Adds up the saved results of every event. Points per event: 1st <input id="cp1" class="cpin"> · 2nd <input id="cp2" class="cpin"> · 3rd <input id="cp3" class="cpin"> <small>(default from config.js)</small></p>
+      <div class="toolbar"><button class="ghost" id="chRef" type="button">↻ Refresh</button><button class="gold" id="chPrint" type="button">🖨 Print</button><button class="ghost" id="chXlsx" type="button">⬇ Download Excel</button><span class="muted" id="chInfo"></span></div>
+      <div class="ch-grid" id="chOut"></div>
+    </div>
+  </div>
+
+  <!-- EVENT SHEETS -->
+  <div id="v-sheets" hidden>
+    <div class="card">
+      <h3>Event sheets</h3>
+      <p class="muted" style="margin-top:0">Who registered for each event, their team code and group, and who scanned their QR and where.</p>
+      <div class="toolbar">
+        <select id="esCat"></select><select id="esEv"></select>
+        <select id="esGrp"><option value="">Both groups</option></select>
+        <button class="ghost" id="esLoad" type="button">↻ Load</button>
+        <button class="gold" id="esXlsx" type="button">⬇ Download Excel</button>
+        <button class="ghost" id="esPrint" type="button">🖨 Print</button>
+      </div>
+      <p id="esSum" class="muted" style="margin:10px 0"></p>
+      <div class="tablewrap"><table class="es-t"><thead><tr><th>Event</th><th>Category</th><th>Group</th><th>Code</th><th>Name</th><th>Roll No</th><th>Events Registered</th><th>Scanned By</th><th>Scanned At</th><th>Scan Time</th><th>Status</th></tr></thead><tbody id="esBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- JUDGING -->
+  <div id="v-judge" hidden>
+    <div class="card">
+      <h3>Judging &amp; results</h3>
+      <p class="muted" style="margin-top:0">1) The registration desk gives each team its <b>Perf. No.</b> in the admin portal. 2) Print the <b>judges' mark sheet</b> and give it to the 3 judges. 3) After the event type each judge's marks here and press <b>Save</b>. The average and the ranking are worked out automatically.</p>
+      <div class="toolbar">
+        <select id="jCat"></select><select id="jEv"></select><select id="jGrp"></select>
+        <button class="ghost" id="jLoad" type="button">↻ Load</button>
+        <button class="ghost" id="jBlank" type="button">🖨 Judges' mark sheets</button>
+      </div>
+      <div id="jMsg" style="margin:10px 0"></div>
+      <div class="tablewrap" style="max-height:none"><table class="jt"><thead><tr><th>Performance No.</th><th>Code</th><th>Judge 1</th><th>Judge 2</th><th>Judge 3</th><th>Total (Avg)</th></tr></thead><tbody id="jBody"></tbody></table></div>
+      <div class="acts" style="margin-top:12px"><button class="gold" id="jSave" type="button">💾 Save marks</button><span id="jSaved" style="align-self:center"></span></div>
+    </div>
+    <div class="card" id="jResCard" hidden>
+      <h3>Results · <span id="jResTitle"></span></h3>
+      <div class="tablewrap" style="max-height:none"><table class="jt"><thead><tr><th>Rank</th><th>Performance No.</th><th>Code</th><th>Judge 1</th><th>Judge 2</th><th>Judge 3</th><th>Total (Avg)</th></tr></thead><tbody id="jRes"></tbody></table></div>
+      <div class="acts" style="margin-top:12px"><button class="gold" id="jPrint" type="button">🖨 Print results</button><button class="ghost" id="jXlsx" type="button">⬇ Download Excel</button></div>
+    </div>
+  </div>
+
+  <div id="v-list" hidden>
     <div class="card">
       <div class="toolbar">
         <input id="q" type="search" placeholder="Search name, email, ticket, department, event…" autocomplete="off">
@@ -267,6 +431,7 @@
   </div>
 </div>
 
+<div id="printArea"></div>
 <div id="modal" hidden><div class="box"><h3 id="mTitle"></h3><div id="mBody"></div><div class="acts" id="mActs"></div></div></div>
 
 <script>
@@ -292,10 +457,10 @@ $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
   try {
     const c = await api({ action: 'check', events: CFG_EVENTS });
-    if (c.version !== undefined && c.version < 12) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    if (c.version !== undefined && c.version < 16) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
     try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
-    applyCheck(c); loadStudents(); loadSender();
+    applyCheck(c); loadStudents(); loadSender(); tab('home');
   } catch (e) { $('loginErr').textContent = e.message; }
 };
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
@@ -313,7 +478,13 @@ async function refreshStats(fresh) { try { applyCheck(await api({ action: 'check
 function tab(t) {
   if (t === 'groups') { GV = GV || GroupView({ el: $('gvBox'), call: api, gate: () => 'Pass portal', canMark: true }); GV.load(true); }
   if (t === 'times') loadTimes();
-  ['list', 'upload', 'find', 'groups', 'times', 'check'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
+  if (t === 'sheets') esInit();
+  if (t === 'judge') jInit();
+  if (t === 'live') lvInit();
+  if (t === 'ctrl') ecInit();
+  if (t === 'champ') chInit();
+  ['home', 'list', 'upload', 'find', 'live', 'ctrl', 'sheets', 'judge', 'champ', 'groups', 'times', 'check'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
+  window.scrollTo(0, 0);
 }
 
 /* ---------- find student ---------- */
@@ -675,6 +846,409 @@ $('schedBody').addEventListener('click', async e => {
   } catch (err) { alert(err.message); }
 });
 setInterval(() => { if (SCH && !$('v-times').hidden && !DIRTY) drawTimes(); }, 30000);
+
+/* ---------- home ---------- */
+const urlOf = f => new URL(f, location.href).href;
+$('lnkAdmin').href = urlOf('admin.html'); $('lnkAnchor').href = urlOf('anchor.html');
+$('uAdmin').textContent = urlOf('admin.html'); $('uAnchor').textContent = urlOf('anchor.html');
+function copyLink(id) { const t = $(id).textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('Copied:\n' + t), () => prompt('Copy this link:', t)); }
+
+/* ---------- shared helpers for sheets + judging ---------- */
+const DIV = F.DIVISIONS || [], GRPS = [...new Set(DIV.map(d => d.group))];
+const divOf = dept => DIV.find(d => nk(d.dept) === nk(dept) || nk(d.name) === nk(dept) || nk(d.code) === nk(dept)) || null;
+const catOf2 = ev => (F.EVENTS.find(e => nk(e.name) === nk(ev)) || {}).category || '';
+const CATLIST = F.CATEGORIES || [...new Set(F.EVENTS.map(e => e.category))];
+function fillEv(catSel, evSel, all) {
+  const cat = catSel.value, cur = evSel.value;
+  const evs = F.EVENTS.filter(e => !cat || e.category === cat);
+  evSel.innerHTML = (all ? '<option value="">All events</option>' : '') + evs.map(e => `<option ${e.name === cur ? 'selected' : ''}>${esc(e.name)}</option>`).join('');
+}
+function printHtml(html) { $('printArea').innerHTML = html; window.print(); }
+const head = (title, sub) => `<h2>${esc(F.COLLEGE_NAME || '')}</h2><h2 style="font-size:14px;margin-top:3px">${esc(F.NAME || '')} – ${esc(F.SUBTITLE || '')}</h2><h3>${esc(title)}</h3>${sub ? `<div class="pm">${sub}</div>` : ''}`;
+const safeName = s => String(s).replace(/[^A-Za-z0-9_-]+/g, '_').replace(/_+/g, '_');
+
+/* ---------- event sheets ---------- */
+let ESDATA = null;
+function esInit() {
+  if (!esInit.done) {
+    $('esCat').innerHTML = '<option value="">All categories</option>' + CATLIST.map(c => `<option>${esc(c)}</option>`).join('');
+    fillEv($('esCat'), $('esEv'), true);
+    $('esGrp').innerHTML = '<option value="">Both groups</option>' + GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('');
+    $('esCat').onchange = () => { fillEv($('esCat'), $('esEv'), true); esRender(); };
+    $('esEv').onchange = $('esGrp').onchange = esRender;
+    $('esLoad').onclick = esLoad; $('esXlsx').onclick = esXlsx; $('esPrint').onclick = esPrint;
+    esInit.done = true;
+  }
+  esLoad();
+}
+async function esLoad() {
+  $('esSum').textContent = 'Loading…';
+  try { ESDATA = await api({ action: 'list' }); esRender(); }
+  catch (e) { $('esSum').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+}
+const ES_HEAD = ['Event', 'Category', 'Group', 'Code', 'Name', 'Roll No', 'Events Registered', 'Scanned By', 'Scanned At', 'Scan Time', 'Status'];
+function esRows() {
+  if (!ESDATA) return [];
+  const ev = $('esEv').value, cat = $('esCat').value, g = $('esGrp').value, out = [];
+  ESDATA.rows.forEach(r => {
+    const d = divOf(r.department);
+    r.events.forEach(e => {
+      const c = catOf2(e.event);
+      if (ev ? nk(e.event) !== nk(ev) : (cat && c !== cat)) return;
+      if (g && (!d || d.group !== g)) return;
+      const s = (e.scanned || [])[0] || {};
+      out.push([e.event, c, d ? 'Group ' + d.group : '', d ? d.code : '', r.name, r.roll || '', r.events.map(x => x.event).join(', '),
+                s.by || '', s.venue || '', s.time || '', e.scans ? 'Came' + (e.scans > 1 ? ' (' + e.scans + ' scans)' : '') : e.absent ? "Didn't come" : 'Not scanned']);
+    });
+  });
+  return out.sort((a, b) => a[0].localeCompare(b[0]) || a[2].localeCompare(b[2]) || a[3].localeCompare(b[3]) || a[4].localeCompare(b[4]));
+}
+function esRender() {
+  const rows = esRows();
+  const came = rows.filter(r => r[10].startsWith('Came')).length, abs = rows.filter(r => r[10] === "Didn't come").length;
+  $('esSum').innerHTML = `<b>${rows.length}</b> registration(s) · <span class="ok">${came} scanned</span> · <span class="bad">${abs} didn't come</span> · ${rows.length - came - abs} not scanned`;
+  $('esBody').innerHTML = rows.length ? rows.slice(0, 1500).map(r => '<tr>' + r.map((v, i) => `<td>${i === 10 && v.startsWith('Came') ? '<span class="ok">' + esc(v) + '</span>' : i === 10 && v === "Didn't come" ? '<span class="bad">' + esc(v) + '</span>' : esc(v)}</td>`).join('') + '</tr>').join('')
+    : '<tr><td colspan="11" class="muted">No registrations for this choice.</td></tr>';
+}
+function esXlsx() {
+  const rows = esRows(); if (!rows.length) { alert('Nothing to download for this choice.'); return; }
+  if (!window.XLSX) { alert('The Excel maker did not load. Check the internet and refresh.'); return; }
+  const wb = XLSX.utils.book_new(), cols = [24, 11, 9, 7, 24, 14, 40, 16, 22, 18, 14].map(w => ({ wch: w }));
+  const byEv = {}; rows.forEach(r => (byEv[r[0]] = byEv[r[0]] || []).push(r));
+  const names = new Set();
+  Object.keys(byEv).forEach(ev => {
+    let n = ev.replace(/[\[\]:*?\/\\]/g, '').slice(0, 28) || 'Sheet', base = n, i = 2;
+    while (names.has(n)) n = base.slice(0, 26) + ' ' + i++;
+    names.add(n);
+    const ws = XLSX.utils.aoa_to_sheet([ES_HEAD].concat(byEv[ev])); ws['!cols'] = cols;
+    XLSX.utils.book_append_sheet(wb, ws, n);
+  });
+  const g = $('esGrp').value;
+  XLSX.writeFile(wb, 'Culfest_' + safeName($('esEv').value || $('esCat').value || 'All_events') + (g ? '_Group_' + g : '') + '.xlsx');
+}
+function esPrint() {
+  const rows = esRows(); if (!rows.length) { alert('Nothing to print for this choice.'); return; }
+  const g = $('esGrp').value, title = 'EVENT SHEET – ' + ($('esEv').value || $('esCat').value || 'ALL EVENTS').toUpperCase() + (g ? ' – GROUP ' + g : '');
+  printHtml('<style>@page { size: A4 landscape; }</style>' + head(title, `<span>${rows.length} registration(s)</span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
+    '<table><thead><tr>' + ES_HEAD.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + r.map((v, i) => `<td class="${[0, 4, 6].includes(i) ? 'l' : ''}">${esc(v)}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
+}
+
+/* ---------- judging & results ---------- */
+let JPERF = {}, JRES = [], JDIRTY = false;
+function jInit() {
+  if (!jInit.done) {
+    $('jCat').innerHTML = CATLIST.map(c => `<option>${esc(c)}</option>`).join('');
+    fillEv($('jCat'), $('jEv'), false);
+    $('jGrp').innerHTML = GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('');
+    const sw = fn => () => { if (JDIRTY && !confirm('You have marks that are not saved. Throw them away?')) return; JDIRTY = false; fn && fn(); jLoad(); };
+    $('jCat').onchange = sw(() => fillEv($('jCat'), $('jEv'), false));
+    $('jEv').onchange = sw(); $('jGrp').onchange = sw();
+    $('jLoad').onclick = sw(); $('jSave').onclick = jSave; $('jPrint').onclick = jPrintRes; $('jXlsx').onclick = jXlsx; $('jBlank').onclick = jBlank;
+    $('jBody').addEventListener('input', e => { if (!e.target.dataset.j) return; JDIRTY = true; $('jSaved').innerHTML = '<span class="bad">Not saved yet</span>'; jAvgRow(e.target.closest('tr')); });
+    window.addEventListener('beforeunload', e => { if (JDIRTY) { e.preventDefault(); e.returnValue = ''; } });
+    jInit.done = true;
+  }
+  if (!JDIRTY) jLoad();
+}
+const jEvent = () => $('jEv').value, jGroup = () => $('jGrp').value;
+const jKey = code => nk(jEvent()) + '|' + jGroup() + '|' + code;
+const fmtN = n => n === '' || n == null ? '' : String(Math.round(n * 100) / 100);
+async function jLoad() {
+  $('jMsg').textContent = 'Loading…';
+  try { const r = await api({ action: 'results', event: jEvent(), group: jGroup() }); JPERF = r.perf; JRES = r.results; jRender(); }
+  catch (e) { $('jMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+}
+function jTeams() {
+  return DIV.filter(d => d.group === jGroup()).map(d => ({ code: d.code, perf: JPERF[jKey(d.code)] || '', res: JRES.find(x => x.code === d.code) }))
+    .filter(t => t.perf || t.res)
+    .sort((a, b) => (parseFloat(a.perf || (a.res || {}).perf) || 1e9) - (parseFloat(b.perf || (b.res || {}).perf) || 1e9) || a.code.localeCompare(b.code));
+}
+function jAvgRow(tr) {
+  const v = [...tr.querySelectorAll('input[data-j]')].map(i => i.value.trim()).filter(x => x !== '' && isFinite(Number(x))).map(Number);
+  const cell = tr.querySelector('.avg');
+  cell.textContent = v.length ? fmtN(v.reduce((a, b) => a + b, 0) / v.length) : '–';
+  tr.classList.toggle('part', v.length > 0 && v.length < 3);
+  cell.title = v.length && v.length < 3 ? 'Average of ' + v.length + ' judge(s) only' : '';
+}
+function jRender() {
+  const teams = jTeams();
+  $('jMsg').innerHTML = teams.length ? `<b>${teams.length}</b> team(s) with a Perf. No. in ${esc(jEvent())} · Group ${esc(jGroup())}.`
+    : `<span class="bad">No team has a Perf. No. yet for ${esc(jEvent())} · Group ${esc(jGroup())}.</span> Perf. Nos. are given in the admin portal.`;
+  $('jBody').innerHTML = teams.map(t => { const r = t.res || {};
+    return `<tr data-code="${esc(t.code)}" data-perf="${esc(t.perf || r.perf || '')}"><td class="pn">${esc(t.perf || r.perf || '–')}</td><td class="code">${esc(t.code)}</td>` +
+      [1, 2, 3].map(j => `<td><input data-j="${j}" inputmode="decimal" value="${esc(fmtN(r['j' + j]))}"></td>`).join('') + '<td class="avg">–</td></tr>'; }).join('');
+  $('jBody').querySelectorAll('tr').forEach(jAvgRow);
+  $('jSave').disabled = !teams.length;
+  JDIRTY = false; $('jSaved').textContent = JRES.length ? 'Saved' + (JRES[0].time ? ' · ' + JRES[0].time : '') : '';
+  jRenderRes();
+}
+function jSorted() { return JRES.slice().sort((a, b) => (a.rank === '' ? 1e9 : a.rank) - (b.rank === '' ? 1e9 : b.rank) || (parseFloat(a.perf) || 1e9) - (parseFloat(b.perf) || 1e9)); }
+function jRenderRes() {
+  const list = jSorted().filter(r => r.avg !== '');
+  $('jResCard').hidden = !list.length;
+  $('jResTitle').textContent = jEvent() + ' · Group ' + jGroup();
+  $('jRes').innerHTML = list.map(r => `<tr class="${r.rank <= 3 ? 'rank' + r.rank : ''}"><td class="pn">${r.rank === 1 ? '<span class="medal">🥇</span> ' : r.rank === 2 ? '<span class="medal">🥈</span> ' : r.rank === 3 ? '<span class="medal">🥉</span> ' : ''}${esc(r.rank)}</td>
+    <td class="pn">${esc(r.perf)}</td><td class="code">${esc(r.code)}</td><td>${esc(fmtN(r.j1))}</td><td>${esc(fmtN(r.j2))}</td><td>${esc(fmtN(r.j3))}</td><td class="avg">${esc(fmtN(r.avg))}</td></tr>`).join('');
+}
+async function jSave() {
+  const rows = [...$('jBody').querySelectorAll('tr')].map(tr => { const j = [...tr.querySelectorAll('input[data-j]')].map(i => i.value.trim());
+    return { code: tr.dataset.code, perf: tr.dataset.perf, j1: j[0], j2: j[1], j3: j[2] }; });
+  const bad = rows.find(r => [r.j1, r.j2, r.j3].some(v => v !== '' && !isFinite(Number(v))));
+  if (bad) { alert('Marks for ' + bad.code + ' must be numbers.'); return; }
+  const missing = rows.filter(r => [r.j1, r.j2, r.j3].some(v => v === '') && [r.j1, r.j2, r.j3].some(v => v !== ''));
+  if (missing.length && !confirm(missing.map(r => r.code).join(', ') + ' do not have marks from all 3 judges. Their average will use only the marks entered. Save anyway?')) return;
+  $('jSave').disabled = true; $('jSaved').textContent = 'Saving…';
+  try {
+    const r = await api({ action: 'saveResults', event: jEvent(), category: catOf2(jEvent()), group: jGroup(), rows, gate: 'Main portal' });
+    JRES = r.results; JDIRTY = false; jRender(); $('jSaved').innerHTML = '<span class="ok">✔ Saved and ranked</span>';
+  } catch (e) { $('jSaved').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+  $('jSave').disabled = false;
+}
+const RES_HEAD = ['Rank', 'Performance No.', 'Code', 'Judge 1', 'Judge 2', 'Judge 3', 'Total (Avg)'];
+function jPrintRes() {
+  if (JDIRTY && !confirm('Some marks are not saved, so the printed results will not include them. Print anyway?')) return;
+  const list = jSorted().filter(r => r.avg !== '');
+  printHtml(head('RESULTS – ' + jEvent().toUpperCase() + ' – GROUP ' + jGroup(),
+      `<span>Category: <b>${esc(catOf2(jEvent()))}</b></span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
+    '<table><thead><tr>' + RES_HEAD.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
+    list.map(r => `<tr><td><b>${esc(r.rank)}</b></td><td>${esc(r.perf)}</td><td><b>${esc(r.code)}</b></td><td>${esc(fmtN(r.j1))}</td><td>${esc(fmtN(r.j2))}</td><td>${esc(fmtN(r.j3))}</td><td><b>${esc(fmtN(r.avg))}</b></td></tr>`).join('') +
+    '</tbody></table><div class="sigs"><div>Judge 1</div><div>Judge 2</div><div>Judge 3</div><div>Event Coordinator</div></div>');
+}
+function jXlsx() {
+  if (!window.XLSX) { alert('The Excel maker did not load. Check the internet and refresh.'); return; }
+  const list = jSorted().filter(r => r.avg !== '');
+  const ws = XLSX.utils.aoa_to_sheet([RES_HEAD].concat(list.map(r => [r.rank, r.perf, r.code, r.j1, r.j2, r.j3, r.avg])));
+  ws['!cols'] = [8, 16, 10, 10, 10, 10, 13].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Results');
+  XLSX.writeFile(wb, 'Results_' + safeName(jEvent()) + '_Group_' + jGroup() + '.xlsx');
+}
+function jBlank() {
+  const teams = jTeams();
+  const rows = teams.length ? teams : DIV.filter(d => d.group === jGroup()).map(d => ({ code: d.code, perf: '' }));
+  const page = n => `<div class="pg">${head("JUDGE'S MARK SHEET – " + jEvent().toUpperCase() + ' – GROUP ' + jGroup(), `<span><b>Judge ${n}</b></span><span>Name: ______________________</span><span>Category: ${esc(catOf2(jEvent()))}</span>`)}
+    <table><thead><tr><th style="width:18%">Performance No.</th><th style="width:16%">Code</th><th style="width:20%">Marks</th><th>Remarks</th></tr></thead><tbody>
+    ${rows.map(t => `<tr style="height:40px"><td><b>${esc(t.perf || (t.res || {}).perf || '')}</b></td><td><b>${esc(t.code)}</b></td><td></td><td></td></tr>`).join('')}
+    </tbody></table><div class="sigs"><div>Signature of Judge ${n}</div></div></div>`;
+  printHtml(page(1) + page(2) + page(3));
+}
+
+/* ---------- scanner state chip (shared) ---------- */
+function gateChip(ev, sched) {
+  if (!sched) return '';
+  const now = sched.now || Date.now(), k = nk(ev), x = sched.exempt && sched.exempt[k], e = sched.events && sched.events[k];
+  if (x && now >= x.from && now < x.until) return `<span class="chip b">⭐ exemption till ${fT(x.until)}</span>`;
+  if (!e || !e.openAt) return sched.noTime === 'closed' ? '<span class="chip r">🔒 closed (no time)</span>' : '<span class="chip n">no time set</span>';
+  if (now < e.openAt) return `<span class="chip y">⏳ ${fD(e.openAt)} ${fT(e.openAt)}</span>`;
+  if (now > e.closeAt) return '<span class="chip r">🔒 closed</span>';
+  return `<span class="chip g">🟢 open till ${fT(e.closeAt)}</span>`;
+}
+const evName = key => (F.EVENTS.find(e => nk(e.name) === key) || { name: key }).name;
+const agoTxt = t => { const s = Math.round((Date.now() - t) / 1000); return 'updated ' + (s < 3 ? 'just now' : s + ' s ago'); };
+
+/* ---------- live overview ---------- */
+let LV = null, LVAT = 0;
+function lvInit() {
+  if (!lvInit.done) {
+    $('lvCat').innerHTML = '<option value="">All categories</option>' + CATLIST.map(c => `<option>${esc(c)}</option>`).join('');
+    $('lvCat').onchange = $('lvOnly').onchange = lvRender; $('lvRef').onclick = lvLoad;
+    $('lvBody').onclick = e => { const c = e.target.closest('.lvc'); if (c) openCtrl(c.dataset.ev, c.dataset.g); };
+    setInterval(() => { if (!$('v-live').hidden && !document.hidden) lvLoad(); }, 10000);
+    setInterval(() => { if (LVAT) $('lvAgo').textContent = agoTxt(LVAT); }, 1000);
+    lvInit.done = true;
+  }
+  lvLoad();
+}
+async function lvLoad() {
+  try { LV = await api({ action: 'overview' }); LVAT = Date.now(); lvRender(); }
+  catch (e) { $('lvAgo').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+}
+function teamStats(ev, g, data) {
+  let reg = 0, came = 0, abs = 0, rep = 0, teams = 0, perf = 0;
+  DIV.filter(d => d.group === g).forEach(d => {
+    const k = nk(ev) + '|' + nk(d.dept), r = data.reg[k] || 0, c = data.came[k] || 0;
+    reg += r; came += c; abs += data.abs[k] || 0; if (r) teams++; if (c) rep++;
+    if (data.perf[nk(ev) + '|' + g + '|' + d.code]) perf++;
+  });
+  return { reg, came, abs, rep, teams, perf };
+}
+function lvCell(ev, g) {
+  const s = teamStats(ev, g, LV), res = (LV.results || {})[nk(ev) + '|' + g] || [], win = res.find(x => x.rank === 1);
+  if (!s.reg && !res.length) return `<div class="lvc muted" data-ev="${esc(ev)}" data-g="${esc(g)}">—</div>`;
+  return `<div class="lvc" data-ev="${esc(ev)}" data-g="${esc(g)}"><div class="n"><b>${s.reg}</b> reg · <span class="ok">${s.came} came</span>${s.abs ? ` · <span class="bad">${s.abs} absent</span>` : ''}</div>
+    <span class="chip ${s.rep ? (s.rep === s.teams ? 'g' : 'y') : 'n'}">${s.rep}/${s.teams} teams reported</span>
+    <span class="chip ${s.perf ? 'b' : 'n'}">${s.perf} Perf. No.</span>
+    ${win ? `<span class="chip g">🏆 ${esc(win.code)}</span>` : res.length ? '<span class="chip y">marks saved</span>' : ''}</div>`;
+}
+function lvRender() {
+  if (!LV) return;
+  const cat = $('lvCat').value, only = $('lvOnly').checked;
+  let html = '';
+  CATLIST.filter(c => !cat || c === cat).forEach(c => {
+    const evs = F.EVENTS.filter(e => e.category === c).filter(e => !only || GRPS.some(g => teamStats(e.name, g, LV).reg));
+    if (!evs.length) return;
+    html += `<tr class="catrow"><td colspan="4">${esc(c)}</td></tr>` + evs.map(e => `<tr><td class="ev"><b>${esc(e.name)}</b></td><td>${gateChip(e.name, LV.schedule)}</td>${['A', 'B'].map(g => `<td>${GRPS.includes(g) ? lvCell(e.name, g) : ''}</td>`).join('')}</tr>`).join('');
+  });
+  $('lvBody').innerHTML = html || '<tr><td colspan="4" class="muted">No events match.</td></tr>';
+}
+
+/* ---------- event control: run any event's sheet from here ---------- */
+let EC = null, ECAT = 0;
+const ecOpen = new Set();
+function ecSetup() {
+  if (ecSetup.done) return;
+  $('ecCat').innerHTML = CATLIST.map(c => `<option>${esc(c)}</option>`).join('');
+  fillEv($('ecCat'), $('ecEv'), false);
+  $('ecGrp').innerHTML = GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('');
+  $('ecCat').onchange = () => { fillEv($('ecCat'), $('ecEv'), false); ecOpen.clear(); ecRender(); };
+  $('ecEv').onchange = $('ecGrp').onchange = () => { ecOpen.clear(); ecRender(); };
+  $('ecRef').onclick = () => ecLoad();
+  $('ecBody').addEventListener('click', ecClick);
+  $('ecBody').addEventListener('change', ecPerf);
+  $('ecBody').addEventListener('keydown', e => { if (e.target.classList.contains('ecperf') && e.key === 'Enter') e.target.blur(); });
+  setInterval(() => { if (!$('v-ctrl').hidden && !document.hidden && !(document.activeElement && document.activeElement.classList.contains('ecperf'))) ecLoad(true); }, 12000);
+  setInterval(() => { if (ECAT) $('ecAgo').textContent = agoTxt(ECAT); }, 1000);
+  ecSetup.done = true;
+}
+function ecInit() { ecSetup(); ecLoad(); }
+function openCtrl(ev, g) {
+  ecSetup();
+  $('ecCat').value = catOf2(ev); fillEv($('ecCat'), $('ecEv'), false); $('ecEv').value = ev; $('ecGrp').value = g; ecOpen.clear();
+  tab('ctrl');
+}
+async function ecLoad(quiet) {
+  if (!quiet) $('ecAgo').textContent = 'Loading…';
+  try { EC = await api({ action: 'list' }); ECAT = Date.now(); ecRender(); }
+  catch (e) { $('ecAgo').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+}
+const ecEv = () => $('ecEv').value, ecG = () => $('ecGrp').value;
+const ecPerfKey = code => nk(ecEv()) + '|' + ecG() + '|' + code;
+function ecTeams() {
+  const ev = ecEv(), g = ecG();
+  const reg = EC.rows.filter(r => r.events.some(x => nk(x.event) === nk(ev)));
+  return DIV.filter(d => d.group === g).map(d => ({ d, members: reg.filter(r => { const x = divOf(r.department); return x && x.code === d.code; }).sort((a, b) => a.name.localeCompare(b.name)) }));
+}
+function ecState(r) {
+  const e = r.events.find(x => nk(x.event) === nk(ecEv())) || {};
+  if (e.scans) return { s: 'came', note: (e.history || [])[0] || '' };
+  if (e.absent) return { s: 'abs', note: e.absent };
+  return { s: 'pen', note: '' };
+}
+function ecRender(force) {
+  if (!EC) return;
+  if (!force && document.activeElement && document.activeElement.classList.contains('ecperf')) return;
+  const teams = ecTeams(), g = ecG();
+  $('ecTitle').innerHTML = `${esc(ecEv())} · <span class="gbadge" style="background:var(--maroon);color:#f3dfae;padding:1px 8px;border-radius:8px">GROUP ${esc(g)}</span> ${gateChip(ecEv(), EC.schedule)}`;
+  let reg = 0, came = 0, abs = 0, rep = 0;
+  teams.forEach(t => { const st = t.members.map(ecState); reg += st.length; const c = st.filter(x => x.s === 'came').length; came += c; abs += st.filter(x => x.s === 'abs').length; if (c) rep++; });
+  $('ecStats').innerHTML = `<div><b>${rep}/${teams.length}</b>Teams reported</div><div><b>${reg}</b>Registered</div><div><b style="color:#1d6b34">${came}</b>Came</div><div><b style="color:#9b1c1c">${abs}</b>Didn't come</div><div><b>${reg - came - abs}</b>Not yet</div>`;
+  $('ecBody').innerHTML = teams.map(t => {
+    const st = t.members.map(ecState), c = st.filter(x => x.s === 'came').length, n = t.members.length, open = ecOpen.has(t.d.code);
+    return `<div class="eteam"><div class="eteam-h" data-team="${esc(t.d.code)}"><span>${open ? '▼' : '▶'}</span><span class="tc">${esc(t.d.code)}</span><span class="sp"></span>
+        <span class="cnt">${n ? `<span class="ok">${c}</span> / ${n} came` : 'No registrations'}</span>
+        <label style="font-size:12px;font-weight:700;color:var(--maroon)">Perf. No. <input class="ecperf" data-code="${esc(t.d.code)}" data-dept="${esc(t.d.name)}" inputmode="numeric" maxlength="6" value="${esc(EC.perf[ecPerfKey(t.d.code)] || '')}"></label></div>
+      ${open && n ? `<table><tr><th>Name</th><th>Contact</th><th>Roll No</th><th>Status</th><th></th></tr>${t.members.map((r, i) => { const s = st[i];
+        return `<tr><td><b>${esc(r.name)}</b><br><small class="muted">${esc(r.ticket)}</small></td><td>${esc(r.phone || '')}</td><td>${esc(r.roll || '')}</td>
+          <td>${s.s === 'came' ? `<span class="ok">✓ Came</span><br><small class="muted">${esc(s.note)}</small>` : s.s === 'abs' ? `<span class="bad">✗ Didn't come</span>` : '<span class="muted">Not yet</span>'}</td>
+          <td class="act">${s.s === 'pen' ? `<button data-in="${esc(r.ticket)}" data-em="${esc(r.email)}">Check in</button><button class="ghost" data-no="${esc(r.email)}">Didn't come</button>`
+            : s.s === 'came' ? `<button class="ghost" data-undo="${esc(r.email)}">Undo</button>` : `<button class="ghost" data-unabs="${esc(r.email)}">Undo</button>`}</td></tr>`; }).join('')}</table>`
+        : open ? '<div class="muted" style="padding:8px 10px;font-size:13px">No one from this team registered for this event.</div>' : ''}</div>`;
+  }).join('');
+  // anchor view
+  const rows = teams.map(t => { const st = t.members.map(ecState); return { code: t.d.code, no: EC.perf[ecPerfKey(t.d.code)] || '', n: t.members.length, c: st.filter(x => x.s === 'came').length, a: st.filter(x => x.s === 'abs').length }; });
+  const numd = rows.filter(r => r.no).sort((a, b) => (parseFloat(a.no) || 1e9) - (parseFloat(b.no) || 1e9) || String(a.no).localeCompare(String(b.no)));
+  const rest = rows.filter(r => !r.no && r.n);
+  const line = (r, un) => `<div class="ord ${un ? 'un' : ''}"><div class="num">${esc(r.no || '–')}</div><div><b>${esc(r.code)}</b><small>${r.c ? `<span class="ok">✓ Reported · ${r.c}/${r.n} came</span>` : r.a && r.a >= r.n ? '<span class="bad">✗ Did not come</span>' : `Not reported yet · ${r.n} registered`}</small></div></div>`;
+  $('ecOrder').innerHTML = (numd.length ? numd.map(r => line(r)).join('') : '<p class="muted">No performance numbers yet.</p>') +
+    (rest.length ? '<p class="muted" style="font-size:12px;margin:12px 0 6px">REGISTERED, NO NUMBER YET</p>' + rest.map(r => line(r, true)).join('') : '');
+}
+async function ecAct(body, okMsg) {
+  try { const r = await api(body); if (okMsg) okMsg(r); await ecLoad(true); }
+  catch (e) { alert(e.message); }
+}
+function ecClick(e) {
+  const b = e.target;
+  if (b.dataset.in) {
+    const r = EC.rows.find(x => x.email === b.dataset.em);
+    if (!confirm('Check in ' + (r ? r.name : b.dataset.in) + ' for ' + ecEv() + '?\nOnly if you have checked them in person.')) return;
+    return ecAct({ action: 'checkin', code: b.dataset.in, event: ecEv(), category: catOf2(ecEv()), gate: 'Main portal', venue: 'Main portal', at: Date.now(), group: ecG(), groupDepts: DIV.filter(d => d.group === ecG()).map(d => d.dept) },
+      r => { if (r.status !== 'admitted') alert(r.status === 'closed' ? 'The scanner for this event is closed right now. Open it with an exemption in Scanner times.' : r.status === 'already' ? 'Already entered.' : r.status === 'wrong_group' ? 'This student is in the other group.' : r.status === 'not_registered' ? 'Not registered for this event.' : 'Result: ' + r.status); });
+  }
+  if (b.dataset.no) { if (confirm("Mark as DIDN'T COME for " + ecEv() + '?')) ecAct({ action: 'absent', event: ecEv(), category: catOf2(ecEv()), emails: [b.dataset.no], gate: 'Main portal' }); return; }
+  if (b.dataset.undo) { if (confirm('Undo this check-in?')) ecAct({ action: 'undo', email: b.dataset.undo, event: ecEv() }); return; }
+  if (b.dataset.unabs) { ecAct({ action: 'absent', event: ecEv(), category: catOf2(ecEv()), emails: [b.dataset.unabs], undo: true }); return; }
+  if (b.closest('label') || b.tagName === 'INPUT') return;
+  const h = b.closest('.eteam-h'); if (h) { const c = h.dataset.team; ecOpen.has(c) ? ecOpen.delete(c) : ecOpen.add(c); ecRender(); }
+}
+async function ecPerf(e) {
+  const inp = e.target; if (!inp.classList.contains('ecperf')) return;
+  const code = inp.dataset.code, no = inp.value.trim(), body = { action: 'perf', event: ecEv(), group: ecG(), code, dept: inp.dataset.dept, no, gate: 'Main portal' };
+  try { const r = await api(body); EC.perf = r.perf; }
+  catch (err) {
+    const m = /already given to (\S+?)\./.exec(err.message);
+    if (m && confirm('Perf. No. ' + no + ' is already given to ' + m[1] + '. Swap them?')) { try { const r = await api(Object.assign(body, { swap: true })); EC.perf = r.perf; } catch (e2) { alert(e2.message); } }
+    else if (!m) alert(err.message);
+  }
+  const keep = document.activeElement && document.activeElement !== inp && document.activeElement.classList.contains('ecperf') ? document.activeElement.dataset.code : '';
+  ecRender(true);
+  if (keep) { const n = $('ecBody').querySelector(`.ecperf[data-code="${keep}"]`); if (n) n.focus(); }
+}
+
+/* ---------- championship ---------- */
+let CH = null;
+function chPts() { return [1, 2, 3].map(i => Number($('cp' + i).value) || 0); }
+function chInit() {
+  if (!chInit.done) {
+    let pts = F.CHAMPIONSHIP_POINTS || [5, 3, 1];
+    try { pts = JSON.parse(localStorage.getItem('champPts')) || pts; } catch (_) {}
+    [1, 2, 3].forEach(i => { $('cp' + i).value = pts[i - 1]; $('cp' + i).oninput = () => { try { localStorage.setItem('champPts', JSON.stringify(chPts())); } catch (_) {} chRender(); }; });
+    $('chRef').onclick = chLoad; $('chPrint').onclick = chPrint; $('chXlsx').onclick = chXlsx;
+    chInit.done = true;
+  }
+  chLoad();
+}
+async function chLoad() { $('chInfo').textContent = 'Loading…'; try { CH = await api({ action: 'overview' }); chRender(); } catch (e) { $('chInfo').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; } }
+function chTable(g) {
+  const pts = chPts(), t = {}, evs = [];
+  DIV.filter(d => d.group === g).forEach(d => t[d.code] = { code: d.code, m: [0, 0, 0], pts: 0, wins: [] });
+  Object.keys(CH.results || {}).forEach(k => {
+    const [ev, gg] = k.split('|'); if (gg !== g) return;
+    const list = CH.results[k].filter(x => x.rank !== '' && x.rank >= 1); if (!list.length) return;
+    evs.push(evName(ev));
+    list.forEach(x => { if (x.rank > 3 || !t[x.code]) return; t[x.code].m[x.rank - 1]++; t[x.code].pts += pts[x.rank - 1]; t[x.code].wins.push(evName(ev) + ' (' + ['1st', '2nd', '3rd'][x.rank - 1] + ')'); });
+  });
+  const rows = Object.values(t).sort((a, b) => b.pts - a.pts || b.m[0] - a.m[0] || b.m[1] - a.m[1] || b.m[2] - a.m[2] || a.code.localeCompare(b.code));
+  rows.forEach((r, i) => { const p = rows[i - 1]; r.rank = i && p.pts === r.pts && p.m.join() === r.m.join() ? p.rank : i + 1; });
+  return { rows, evs };
+}
+function chRender() {
+  if (!CH) return;
+  const pts = chPts();
+  $('chInfo').textContent = `1st = ${pts[0]}, 2nd = ${pts[1]}, 3rd = ${pts[2]} points. Ties are broken by most 1st places, then 2nd, then 3rd.`;
+  $('chOut').innerHTML = GRPS.map(g => { const { rows, evs } = chTable(g);
+    return `<div><h4>Group ${esc(g)}</h4><p class="muted" style="font-size:13px;margin:0 0 8px">${evs.length} event(s) with results</p>
+      <div class="tablewrap" style="max-height:none"><table class="jt ch-t"><thead><tr><th>Rank</th><th>Code</th><th>🥇</th><th>🥈</th><th>🥉</th><th>Points</th></tr></thead><tbody>
+      ${rows.map(r => `<tr class="${r.pts && r.rank <= 3 ? 'rank' + r.rank : ''}" title="${esc(r.wins.join(', '))}"><td class="pn">${r.pts ? esc(r.rank) : '–'}</td><td class="code">${esc(r.code)}</td><td>${r.m[0]}</td><td>${r.m[1]}</td><td>${r.m[2]}</td><td class="pts">${r.pts}</td></tr>`).join('')}
+      </tbody></table></div></div>`; }).join('');
+}
+function chPrint() {
+  if (!CH) return;
+  const pts = chPts();
+  printHtml(head('CHAMPIONSHIP STANDINGS', `<span>Points: 1st = ${pts[0]}, 2nd = ${pts[1]}, 3rd = ${pts[2]}</span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
+    GRPS.map(g => { const { rows, evs } = chTable(g);
+      return `<h3>GROUP ${esc(g)}</h3><p style="font-size:12px;text-align:center;margin:0 0 6px">${evs.length} event(s) with results</p><table><thead><tr><th>Rank</th><th>Code</th><th>1st</th><th>2nd</th><th>3rd</th><th>Points</th></tr></thead><tbody>` +
+        rows.map(r => `<tr><td>${r.pts ? r.rank : '–'}</td><td><b>${esc(r.code)}</b></td><td>${r.m[0]}</td><td>${r.m[1]}</td><td>${r.m[2]}</td><td><b>${r.pts}</b></td></tr>`).join('') + '</tbody></table>'; }).join('') +
+    '<div class="sigs"><div>Convener, ECC</div><div>Principal</div></div>');
+}
+function chXlsx() {
+  if (!CH || !window.XLSX) return;
+  const wb = XLSX.utils.book_new();
+  GRPS.forEach(g => { const { rows } = chTable(g);
+    const ws = XLSX.utils.aoa_to_sheet([['Rank', 'Code', '1st', '2nd', '3rd', 'Points', 'Placings']].concat(rows.map(r => [r.pts ? r.rank : '', r.code, r.m[0], r.m[1], r.m[2], r.pts, r.wins.join(', ')])));
+    ws['!cols'] = [6, 8, 6, 6, 6, 8, 70].map(w => ({ wch: w }));
+    XLSX.utils.book_append_sheet(wb, ws, 'Group ' + g); });
+  XLSX.writeFile(wb, 'Culfest_Championship.xlsx');
+}
 
 /* ---------- upload the registrations sheet ---------- */
 let UP = null;
