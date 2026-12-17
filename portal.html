@@ -206,7 +206,7 @@
   <nav class="nav">
     <div class="ng"><span>Start</span><div><button id="t-home" class="active" onclick="tab('home')">🏠 Home</button></div></div>
     <div class="ng"><span>QR passes</span><div><button id="t-list" onclick="tab('list')">Students</button><button id="t-upload" onclick="tab('upload')">Upload sheet</button><button id="t-find" onclick="tab('find')">Find student</button></div></div>
-    <div class="ng"><span>Event day</span><div><button id="t-live" onclick="tab('live')">📊 Live overview</button><button id="t-ctrl" onclick="tab('ctrl')">🎛 Event control</button><button id="t-sheets" onclick="tab('sheets')">📋 Event sheets</button><button id="t-judge" onclick="tab('judge')">⚖ Judges portal</button><button id="t-champ" onclick="tab('champ')">🏅 Championship</button><button id="t-times" onclick="tab('times')">Scanner times</button><button id="t-groups" onclick="tab('groups')">Group events</button></div></div>
+    <div class="ng"><span>Event day</span><div><button id="t-live" onclick="tab('live')">📊 Live overview</button><button id="t-ctrl" onclick="tab('ctrl')">🎛 Event control</button><button id="t-sheets" onclick="tab('sheets')">📋 Event sheets</button><button id="t-judge" onclick="tab('judge')">⚖ Judges portal</button><button id="t-heads" onclick="tab('heads')">👥 Event heads</button><button id="t-champ" onclick="tab('champ')">🏅 Championship</button><button id="t-times" onclick="tab('times')">Scanner times</button><button id="t-groups" onclick="tab('groups')">Group events</button></div></div>
     <div class="ng"><span>Setup</span><div><button id="t-check" onclick="tab('check')">Check data</button></div></div>
   </nav>
 
@@ -233,11 +233,16 @@
     <div class="tiles">
       <a class="tile big" id="lnkAdmin" target="_blank"><div class="ic">📷</div><b>Admin portal</b><small>For the registration desk at each event: scanner, team sheet and performance numbers.</small></a>
       <a class="tile big" id="lnkAnchor" target="_blank"><div class="ic">🎤</div><b>Anchor</b><small>Live performance order for the stage.</small></a>
+      <div class="tile big" onclick="tab('judge')"><div class="ic">⚖</div><b>Judges portal</b><small>Judges' names, their marks, average and ranking, print results.</small></div>
+      <div class="tile big" onclick="openHead('Music')"><div class="ic">🎵</div><b>Music</b><small>Event head view: all Music events.</small></div>
+      <div class="tile big" onclick="openHead('Literary')"><div class="ic">📚</div><b>Literary</b><small>Event head view: all Literary events.</small></div>
+      <div class="tile big" onclick="openHead('Dance')"><div class="ic">💃</div><b>Dance</b><small>Event head view: all Dance events.</small></div>
+      <div class="tile big" onclick="openHead('Dramatics')"><div class="ic">🎭</div><b>Drama</b><small>Event head view: all Dramatics events.</small></div>
+      <div class="tile big" onclick="openHead('Fine Arts')"><div class="ic">🎨</div><b>Fine Arts</b><small>Event head view: all Fine Arts events.</small></div>
       <div class="tile" onclick="tab('live')"><div class="ic">📊</div><b>Live overview</b><small>Every event and group at a glance: attendance, teams reported, scanners, results.</small></div>
       <div class="tile" onclick="tab('ctrl')"><div class="ic">🎛</div><b>Event control</b><small>Run any event's sheet from here: attendance, Perf. No., didn't come, and the anchor's order.</small></div>
       <div class="tile" onclick="tab('champ')"><div class="ic">🏅</div><b>Championship</b><small>Points from all results: overall department ranking for Group A and Group B.</small></div>
       <div class="tile" onclick="tab('sheets')"><div class="ic">📋</div><b>Event sheets</b><small>Download who registered, who scanned their QR and where.</small></div>
-      <div class="tile" onclick="tab('judge')"><div class="ic">⚖</div><b>Judges portal</b><small>Judges' names, their marks, average and ranking, print results.</small></div>
       <div class="tile" onclick="tab('list')"><div class="ic">✉</div><b>QR passes</b><small>Upload the registrations and email QR passes.</small></div>
       <div class="tile" onclick="tab('times')"><div class="ic">⏰</div><b>Scanner times</b><small>When each event's scanner opens and closes; exemptions.</small></div>
     </div>
@@ -246,6 +251,7 @@
       <div class="linkrow"><b style="width:120px">Admin portal</b><code id="uAdmin"></code><button class="ghost sm" type="button" onclick="copyLink('uAdmin')">Copy</button></div>
       <div class="linkrow"><b style="width:120px">Anchor</b><code id="uAnchor"></code><button class="ghost sm" type="button" onclick="copyLink('uAnchor')">Copy</button></div>
       <div class="linkrow"><b style="width:120px">Judges portal</b><code id="uJudges"></code><button class="ghost sm" type="button" onclick="copyLink('uJudges')">Copy</button></div>
+      <div class="linkrow"><b style="width:120px">Event heads</b><code id="uHeads"></code><button class="ghost sm" type="button" onclick="copyLink('uHeads')">Copy</button></div>
       <p class="muted" style="font-size:13px;margin-bottom:0">Never share this main portal link or its PIN with volunteers.</p>
     </div>
   </div>
@@ -306,6 +312,11 @@
       <p id="esSum" class="muted" style="margin:10px 0"></p>
       <div class="tablewrap"><table class="es-t"><thead><tr><th>Event</th><th>Category</th><th>Group</th><th>Code</th><th>Name</th><th>Roll No</th><th>Events Registered</th><th>Scanned By</th><th>Scanned At</th><th>Scan Time</th><th>Status</th></tr></thead><tbody id="esBody"></tbody></table></div>
     </div>
+  </div>
+
+  <!-- EVENT HEADS (the event-heads page, inside the main portal) -->
+  <div id="v-heads" hidden>
+    <iframe id="headFrame" title="Event heads" style="width:100%;border:0;min-height:600px;display:block"></iframe>
   </div>
 
   <!-- JUDGING (the judges portal, inside the main portal) -->
@@ -446,7 +457,7 @@ $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
   try {
     const c = await api({ action: 'check', events: CFG_EVENTS });
-    if (c.version !== undefined && c.version < 17) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    if (c.version !== undefined && c.version < 18) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
     try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
     applyCheck(c); loadStudents(); loadSender(); tab('home');
@@ -470,9 +481,10 @@ function tab(t) {
   if (t === 'sheets') esInit();
   if (t === 'judge') jInit();
   if (t === 'live') lvInit();
+  if (t === 'heads') headsInit();
   if (t === 'ctrl') ecInit();
   if (t === 'champ') chInit();
-  ['home', 'list', 'upload', 'find', 'live', 'ctrl', 'sheets', 'judge', 'champ', 'groups', 'times', 'check'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
+  ['home', 'list', 'upload', 'find', 'live', 'ctrl', 'sheets', 'judge', 'heads', 'champ', 'groups', 'times', 'check'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
   window.scrollTo(0, 0);
 }
 
@@ -839,7 +851,7 @@ setInterval(() => { if (SCH && !$('v-times').hidden && !DIRTY) drawTimes(); }, 3
 /* ---------- home ---------- */
 const urlOf = f => new URL(f, location.href).href;
 $('lnkAdmin').href = urlOf('admin.html'); $('lnkAnchor').href = urlOf('anchor.html');
-$('uAdmin').textContent = urlOf('admin.html'); $('uAnchor').textContent = urlOf('anchor.html'); $('uJudges').textContent = urlOf('judges.html'); $('lnkJudges2').href = urlOf('judges.html');
+$('uAdmin').textContent = urlOf('admin.html'); $('uAnchor').textContent = urlOf('anchor.html'); $('uJudges').textContent = urlOf('judges.html'); $('uHeads').textContent = urlOf('heads.html'); $('lnkJudges2').href = urlOf('judges.html');
 function copyLink(id) { const t = $(id).textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('Copied:\n' + t), () => prompt('Copy this link:', t)); }
 
 /* ---------- shared helpers for sheets + judging ---------- */
@@ -922,6 +934,16 @@ function esPrint() {
     '<table><thead><tr>' + ES_HEAD.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
     rows.map(r => '<tr>' + r.map((v, i) => `<td class="${[0, 4, 6].includes(i) ? 'l' : ''}">${esc(v)}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
 }
+
+/* ---------- event heads: shown inside this page ---------- */
+let HEADCAT = 'Music';
+function openHead(cat) { HEADCAT = cat; $('headFrame').removeAttribute('src'); tab('heads'); }
+function headsInit() {
+  try { sessionStorage.setItem('headPin', PIN); } catch (_) {}
+  const f = $('headFrame');
+  if (!f.getAttribute('src')) f.src = 'heads.html?embed=1&cat=' + encodeURIComponent(HEADCAT);
+}
+window.addEventListener('message', e => { if (e.data && e.data.headsHeight) $('headFrame').style.height = (e.data.headsHeight + 20) + 'px'; });
 
 /* ---------- judging: the judges portal is shown inside this page ---------- */
 function jInit() {
