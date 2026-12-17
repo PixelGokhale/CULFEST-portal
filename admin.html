@@ -454,7 +454,7 @@ function render(r, ev) {
     beep(330, [200, 100, 200]);
   } else if (r.status === 'wrong_group') {
     const d = divOf(p.department);
-    show('wrong_group', '🚫 WRONG GROUP', p.name, `<b>${esc(p.department || 'Unknown department')}</b>` + (d ? ` · <b>${esc(d.code)}</b> · Group ${esc(d.group)}` : ' · not in any group') +
+    show('wrong_group', '🚫 WRONG GROUP', p.name, (d ? `<b>${esc(d.code)}</b> · Group ${esc(d.group)}` : '<b>Not in any group</b>') +
       `<br>This scanner is for <b>Group ${esc(GROUP)}</b> (${esc(ev)}).<br>Do not allow entry here.`);
     beep(200, [300, 100, 300]);
   } else if (r.status === 'closed') {
@@ -544,7 +544,7 @@ function renderSheet(force) {
     const st = t.members.map(memberState), c = st.filter(x => x.s === 'came').length, a2 = st.filter(x => x.s === 'abs').length, n = t.members.length, open = OPEN.has(t.div.code);
     const size = rule && n ? (n < rule.min ? `<span class="sizepill bad">needs ${rule.min}</span>` : n > rule.max ? `<span class="sizepill bad">max ${rule.max}</span>` : '') : '';
     return `<div class="team ${n ? '' : 'empty'} ${open ? 'open' : ''}">
-      <div class="team-h" data-team="${esc(t.div.code)}"><span class="chev">▶</span><span class="tcode">${esc(t.div.code)}</span><span class="tn">${esc(t.div.name)}</span>
+      <div class="team-h" data-team="${esc(t.div.code)}"><span class="chev">▶</span><span class="tcode">${esc(t.div.code)}</span><span class="tn"></span>
         <span class="tcount">${n ? `<span class="st-came">${c}</span> / ${n} done${a2 ? ` · <span class="st-abs">${a2} didn't come</span>` : ''}` : 'No registrations'}</span> ${size}
         <label class="perfbox">Perf. No. <input class="perf" data-code="${esc(t.div.code)}" data-dept="${esc(t.div.name)}" inputmode="numeric" maxlength="6" value="${esc(PERF[perfKey(t.div.code)] || '')}"><span class="ok" data-saved="${esc(t.div.code)}"></span></label></div>
       ${open ? (n ? `<table class="mem"><thead><tr><th>Name</th><th>Contact No.</th><th class="hm">Roll No.</th><th style="text-align:right">Signature</th></tr></thead><tbody>
@@ -630,7 +630,7 @@ $('shBody').addEventListener('change', async e => {
   mark.textContent = '…';
   try { const r = await api({ action: 'perf', pin: PIN, event: EVENT, group: GROUP, code, dept: inp.dataset.dept, no: inp.value.trim(), gate: GATE });
         PERF = r.perf; mark.textContent = '✓ saved'; setTimeout(() => { mark.textContent = ''; }, 2500); }
-  catch (err) { mark.textContent = ''; alert('Perf. No. not saved: ' + err.message); }
+  catch (err) { mark.textContent = ''; inp.value = PERF[perfKey(code)] || ''; alert('Perf. No. not saved: ' + err.message); }
 });
 $('shBody').addEventListener('keydown', e => { if (e.target.classList.contains('perf') && e.key === 'Enter') e.target.blur(); });
 
@@ -653,7 +653,7 @@ function printSheet() {
   while (i < flat.length) {
     const t = flat[i].t, span = flat.filter(x => x.t === t).length;
     flat.filter(x => x.t === t).forEach((x, j) => {
-      html += '<tr>' + (j === 0 ? `<td rowspan="${span}"><b>${esc(t.div.code)}</b><br>${esc(t.div.name)}</td><td rowspan="${span}" style="text-align:center;font-size:16px"><b>${esc(PERF[perfKey(t.div.code)] || '')}</b></td>` : '') +
+      html += '<tr>' + (j === 0 ? `<td rowspan="${span}"><b>${esc(t.div.code)}</b></td><td rowspan="${span}" style="text-align:center;font-size:16px"><b>${esc(PERF[perfKey(t.div.code)] || '')}</b></td>` : '') +
         (x.r ? `<td>${esc(x.r.name)}</td><td>${esc(x.r.phone || '')}</td><td>${esc(x.r.roll || '')}</td><td>${stText(x.s)}</td><td></td>` : '<td colspan="5" style="color:#777">No registrations</td>') + '</tr>';
     });
     i += span;
@@ -801,7 +801,7 @@ function applyList(res) {
   PM = new Map(res.pm || []);
   BYID = new Map(rows.map(r => [String(r.ticket).toUpperCase(), r.email]));
   showSync();
-  const old = !(res.version >= 13);
+  const old = !(res.version >= 14);
   $('verWarn').hidden = !old;
   $('verWarn').innerHTML = '⚠️ The Google Apps Script is an <b>old version</b>. In Apps Script: Deploy → Manage deployments → ✏️ → Version: <b>New version</b> → Deploy.';
   if (old && !window._warned) { window._warned = true; alert('Warning: the Google Apps Script running now is an OLD version.\n\nIn Apps Script: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.'); }
