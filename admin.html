@@ -152,6 +152,30 @@
   .sizepill.ok { background: #e3f4e7; color: #1d6b34; } .sizepill.bad { background: #fde8e8; color: #9b1c1c; }
   @media (max-width: 560px) { .mem th.hm, .mem td.hm { display: none; } }
 
+  .team-h { cursor: pointer; user-select: none; }
+  .team-h .chev { color: var(--maroon); font-size: 14px; transition: transform .15s; }
+  .team.open .team-h .chev { transform: rotate(90deg); }
+  .team.open .team-h { border-bottom: 1px solid var(--line); }
+  .mem td.sig { white-space: nowrap; text-align: right; }
+  .mem td.sig button { margin: 2px 0 2px 4px; }
+  .done { display: inline-flex; align-items: center; gap: 6px; background: #e3f4e7; color: #1d6b34; font-weight: 800; padding: 6px 12px; border-radius: 10px; }
+  .nocome { display: inline-flex; align-items: center; gap: 6px; background: #fde8e8; color: #9b1c1c; font-weight: 800; padding: 6px 12px; border-radius: 10px; }
+  .btn-scan { background: var(--maroon) !important; color: #f3dfae !important; }
+  .btn-no { background: #fff !important; color: #9b1c1c !important; border: 1.5px solid #e7b4b4 !important; }
+  .team-acts { padding: 8px 12px; display: flex; justify-content: flex-end; border-top: 1px dashed var(--line); background: #fffdf8; }
+  #qrModal { position: fixed; inset: 0; z-index: 15; background: rgba(30,6,8,.72); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  #qrModal[hidden] { display: none; }
+  .qm-box { background: var(--paper, #fffaf1); border: 2px solid var(--gold); border-radius: 18px; width: 100%; max-width: 460px; padding: 14px; }
+  .qm-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .qm-h small { display: block; color: var(--muted); } .qm-h b { display: block; font: 800 20px Cinzel, serif; color: var(--maroon); }
+  .qm-h span { font-size: 13px; color: var(--muted); }
+  .qm-x { background: transparent !important; color: var(--maroon) !important; font-size: 22px; padding: 2px 10px; box-shadow: none !important; }
+  #qmReader { border-radius: 12px; overflow: hidden; background: #000; min-height: 240px; }
+  #qmMsg { min-height: 22px; margin: 10px 0 6px; font-weight: 700; text-align: center; }
+  #qmMsg.bad { color: #9b1c1c; } 
+  .qm-acts { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+  @media (max-width: 560px) { .mem td.sig { white-space: normal; } .mem td.sig button { width: 100%; margin: 3px 0; } }
+
   /* print: only the paper-style sheet */
   #printArea { display: none; }
   @media print {
@@ -195,8 +219,8 @@
   <header>
     <h1><img id="hdrLogo" alt="" hidden><span><span class="fest-name"></span> Admin <small id="who"></small><small id="sync" class="sync"></small> <small id="gateChip" class="sync"></small></span></h1>
     <div class="tabs">
-      <button id="t-scan" class="active" onclick="showTab('scan')">📷 Scan</button>
-      <button id="t-sheet" onclick="showTab('sheet')">📋 Sheet</button>
+      <button id="t-sheet" class="active" onclick="showTab('sheet')">📋 Sheet</button>
+      <button id="t-scan" onclick="showTab('scan')">📷 Quick scan</button>
       <button id="t-dash" onclick="showTab('dash')">🔎 All students</button>
     </div>
   </header>
@@ -209,7 +233,7 @@
   </div>
 
   <!-- SCAN TAB -->
-  <div id="scanTab" class="scanbox">
+  <div id="scanTab" class="scanbox" style="display:none">
     <div id="closedBox" hidden>
       <div class="cb-big">🔒 Scanner closed</div>
       <div id="cbText"></div>
@@ -272,16 +296,24 @@
         <div class="tools"><button class="small ghost" onclick="printSheet()">🖨 Print</button><button class="small ghost" onclick="sheetCsv()">⬇ Excel (CSV)</button><button class="small ghost" onclick="loadList()">↻ Refresh</button></div>
       </div>
       <div class="sh-stats" id="shStats"></div>
-      <div class="absbar"><b id="absInfo2"></b>
+      <div class="absbar" style="display:none"><b id="absInfo2"></b>
         <button class="small" id="absBtn2" onclick="markAbsent()" disabled>✗ Mark selected as didn't come</button></div>
       <div id="shBody"></div>
-      <div class="hint">Scanning a QR marks the student <b>✓ came</b> automatically. Tick the ones who did not come and press “Mark selected as didn't come”. Type the <b>Perf. No.</b> for each team; it saves by itself.</div>
+      <div class="hint">Tap a <b>team code</b> to see its participants. Press <b>📷 Scan QR</b> in the Signature column and scan that student's pass: it turns into <b>✓ Done entry</b>. If someone is missing press <b>✗ Didn't come</b>. Type the <b>Perf. No.</b> for each team; it saves by itself.</div>
     </div>
   </div>
 </div>
 
 <div id="toast"></div>
 <div id="printArea"></div>
+<div id="qrModal" hidden>
+  <div class="qm-box">
+    <div class="qm-h"><div><small>Scan the QR of</small><b id="qmName"></b><span id="qmInfo"></span></div><button type="button" class="qm-x" onclick="closeQr()">✕</button></div>
+    <div id="qmReader"></div>
+    <div id="qmMsg"></div>
+    <div class="qm-acts"><button type="button" class="small ghost" id="qmManual">No phone? Check in without QR</button><button type="button" class="small ghost" onclick="closeQr()">Cancel</button></div>
+  </div>
+</div>
 <div id="overlay">
   <div id="ov-big"></div>
   <div id="ov-name"></div>
@@ -356,7 +388,7 @@ $('loginBtn').onclick = async () => {
     $('who').innerHTML = esc(GATE) + ' · <b>' + esc(CAT) + ' – ' + esc(EVENT) + '</b>' + (GROUP ? ' · <span class="gbadge">Group ' + esc(GROUP) + '</span>' : '') + (VENUE ? ' at ' + esc(VENUE) : '') + ' · <a href="#" onclick="logout();return false" style="color:inherit">change</a>';
     $('lReg').textContent = 'Registered';
     applyList(res);
-    showTab('scan');
+    showTab('sheet');
     setInterval(() => { if (!busy && !sending) loadList(); }, 20000);
     flushQueue();
   } catch (e) {
@@ -496,6 +528,7 @@ function windowText() {
   const e = SCHED && SCHED.events && SCHED.events[norm(EVENT)];
   return e && e.openAt ? fmtD(e.openAt) + ' · ' + fmtT(e.openAt) + ' to ' + fmtT(e.closeAt) : '';
 }
+const OPEN = new Set();   // team codes that are opened
 function renderSheet(force) {
   if (!GROUP || !EVENT) return;
   if ($('sheetTab').style.display !== 'block' && !force) return;
@@ -506,24 +539,91 @@ function renderSheet(force) {
   let reg = 0, came = 0, abs = 0, reported = 0;
   teams.forEach(t => { const st = t.members.map(memberState); reg += st.length; const c = st.filter(x => x.s === 'came').length; came += c; abs += st.filter(x => x.s === 'abs').length; if (c) reported++; });
   $('shStats').innerHTML = `<div><b>${reported}/${teams.length}</b><span>Teams reported</span></div><div><b>${reg}</b><span>Registered</span></div>
-    <div><b style="color:#1d6b34">${came}</b><span>Came</span></div><div><b style="color:#9b1c1c">${abs}</b><span>Didn't come</span></div><div><b>${reg - came - abs}</b><span>Not yet</span></div>`;
+    <div><b style="color:#1d6b34">${came}</b><span>Done entry</span></div><div><b style="color:#9b1c1c">${abs}</b><span>Didn't come</span></div><div><b>${reg - came - abs}</b><span>Not yet</span></div>`;
   $('shBody').innerHTML = teams.map(t => {
-    const st = t.members.map(memberState), c = st.filter(x => x.s === 'came').length, n = t.members.length;
-    const size = rule && n ? (n < rule.min ? `<span class="sizepill bad">${n} registered · needs ${rule.min}</span>` : n > rule.max ? `<span class="sizepill bad">${n} registered · max ${rule.max}</span>` : `<span class="sizepill ok">${n} registered ✓</span>`) : '';
-    return `<div class="team ${n ? '' : 'empty'}">
-      <div class="team-h"><span class="tcode">${esc(t.div.code)}</span><span class="tn">${esc(t.div.name)}</span>
-        <span class="tcount">${n ? `<span class="st-came">${c}</span> / ${n} came` : 'No registrations'}</span> ${size}
+    const st = t.members.map(memberState), c = st.filter(x => x.s === 'came').length, a2 = st.filter(x => x.s === 'abs').length, n = t.members.length, open = OPEN.has(t.div.code);
+    const size = rule && n ? (n < rule.min ? `<span class="sizepill bad">needs ${rule.min}</span>` : n > rule.max ? `<span class="sizepill bad">max ${rule.max}</span>` : '') : '';
+    return `<div class="team ${n ? '' : 'empty'} ${open ? 'open' : ''}">
+      <div class="team-h" data-team="${esc(t.div.code)}"><span class="chev">▶</span><span class="tcode">${esc(t.div.code)}</span><span class="tn">${esc(t.div.name)}</span>
+        <span class="tcount">${n ? `<span class="st-came">${c}</span> / ${n} done${a2 ? ` · <span class="st-abs">${a2} didn't come</span>` : ''}` : 'No registrations'}</span> ${size}
         <label class="perfbox">Perf. No. <input class="perf" data-code="${esc(t.div.code)}" data-dept="${esc(t.div.name)}" inputmode="numeric" maxlength="6" value="${esc(PERF[perfKey(t.div.code)] || '')}"><span class="ok" data-saved="${esc(t.div.code)}"></span></label></div>
-      ${n ? `<table class="mem"><thead><tr><th></th><th>Name</th><th>Contact No.</th><th class="hm">Roll No.</th><th>Status</th><th></th></tr></thead><tbody>
+      ${open ? (n ? `<table class="mem"><thead><tr><th>Name</th><th>Contact No.</th><th class="hm">Roll No.</th><th style="text-align:right">Signature</th></tr></thead><tbody>
         ${t.members.map((r, i) => { const s = st[i];
-          return `<tr><td class="ck">${canMarkAbsent(r) ? `<input type="checkbox" data-abs="${esc(r.email)}" ${ABSSEL.has(r.email) ? 'checked' : ''}>` : ''}</td>
-            <td><b>${esc(r.name)}</b><br><small>${esc(r.ticket)}</small></td><td>${esc(r.phone || '')}</td><td class="hm">${esc(r.roll || '–')}</td>
-            <td>${s.s === 'came' ? `<span class="st-came">✓ Came</span><br><small>${esc(s.note)}</small>` : s.s === 'abs' ? `<span class="st-abs">✗ Didn't come</span><br><small>${esc(s.note)}</small>` : '<span class="st-pen">Not yet</span>'}</td>
-            <td>${s.s === 'pen' ? `<button class="small" onclick="check('${esc(r.ticket)}', CAT, EVENT)">Check in</button>` : s.s === 'came' ? `<button class="small ghost" onclick="undo('${esc(r.email)}')">Undo</button>` : `<button class="small ghost" onclick="unAbsent('${esc(r.email)}')">Undo</button>`}</td></tr>`; }).join('')}
-        </tbody></table>` : ''}
+          return `<tr><td><b>${esc(r.name)}</b><br><small>${esc(r.ticket)}</small></td><td>${esc(r.phone || '')}</td><td class="hm">${esc(r.roll || '–')}</td>
+            <td class="sig">${s.s === 'came' ? `<span class="done">✓ Done entry</span><br><small>${esc(s.note)}</small> <button class="small ghost" onclick="undo('${esc(r.email)}')">Undo</button>`
+              : s.s === 'abs' ? `<span class="nocome">✗ Didn't come</span> <button class="small ghost" onclick="unAbsent('${esc(r.email)}')">Undo</button>`
+              : `<button class="small btn-scan" onclick="openQr('${esc(r.email)}')">📷 Scan QR</button><button class="small btn-no" onclick="noShow('${esc(r.email)}')">✗ Didn't come</button>`}</td></tr>`; }).join('')}
+        </tbody></table>${st.some(x => x.s === 'pen') && c ? `<div class="team-acts"><button class="small btn-no" onclick="noShowTeam('${esc(t.div.code)}')">✗ Mark everyone not scanned as didn't come</button></div>` : ''}`
+        : '<div class="team-acts" style="justify-content:flex-start;color:var(--muted)">No one from this department registered for this event.</div>') : ''}
     </div>`;
   }).join('');
 }
+$('shBody').addEventListener('click', e => {
+  if (e.target.closest('.perfbox')) return;
+  const h = e.target.closest('.team-h'); if (!h) return;
+  const code = h.dataset.team; OPEN.has(code) ? OPEN.delete(code) : OPEN.add(code); renderSheet(true);
+});
+async function noShow(email) {
+  const r = rows.find(x => x.email === email); if (!r) return;
+  if (!confirm(`Mark ${r.name} as DIDN'T COME for ${EVENT}?`)) return;
+  try { await api({ action: 'absent', pin: PIN, event: EVENT, category: CAT, emails: [email], gate: GATE }); toast("✗ " + r.name + " marked as didn't come"); await loadList(); }
+  catch (err) { alert(err.message); }
+}
+async function noShowTeam(code) {
+  const t = sheetTeams().find(x => x.div.code === code); if (!t) return;
+  const list = t.members.filter(r => memberState(r).s === 'pen');
+  if (!list.length || !confirm(`Mark these ${list.length} student(s) of ${code} as DIDN'T COME for ${EVENT}?\n\n` + list.map(r => r.name).join('\n'))) return;
+  try { await api({ action: 'absent', pin: PIN, event: EVENT, category: CAT, emails: list.map(r => r.email), gate: GATE }); toast("Marked as didn't come ✓"); await loadList(); }
+  catch (err) { alert(err.message); }
+}
+
+/* ---------- scan one participant's QR from the sheet ---------- */
+let qmScanner = null, qmOn = false, QT = null, qmBusy = false;
+async function emailFromCode(code) {
+  code = String(code || '').trim();
+  if (/^Q[0-9a-f]{32}$/i.test(code)) return (window.crypto && crypto.subtle && PM.size) ? (PM.get(await sha16(code)) || null) : null;
+  if (code.includes('@')) return code.toLowerCase();
+  return BYID.get(code.toUpperCase()) || null;
+}
+function openQr(email) {
+  const r = rows.find(x => x.email === email); if (!r) return;
+  const g = gateState(EVENT);
+  if (!g.open) { render(Object.assign({ status: 'closed', person: r }, g), EVENT); return; }
+  QT = r; qmBusy = false;
+  $('qmName').textContent = r.name; $('qmInfo').textContent = [r.ticket, (divOf(r.department) || {}).code, r.roll].filter(Boolean).join(' · ');
+  $('qmMsg').className = ''; $('qmMsg').textContent = 'Point the camera at the QR on their phone';
+  $('qrModal').hidden = false;
+  stopCamera();
+  qmScanner = qmScanner || new Html5Qrcode('qmReader');
+  qmScanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: (w, h) => { const z = Math.floor(Math.min(w, h) * 0.7); return { width: z, height: z }; } }, onQmScan, () => {})
+    .then(() => { qmOn = true; })
+    .catch(err => { $('qmMsg').className = 'bad'; $('qmMsg').textContent = 'Camera could not start (' + err + '). Allow camera access, or use “Check in without QR”.'; });
+}
+function closeQr() {
+  $('qrModal').hidden = true; QT = null;
+  if (qmScanner && qmOn) { qmScanner.stop().catch(() => {}); qmOn = false; }
+}
+async function onQmScan(text) {
+  if (qmBusy || !QT) return; qmBusy = true;
+  const email = await emailFromCode(text);
+  if (email && email !== QT.email) {
+    const other = rows.find(x => x.email === email);
+    $('qmMsg').className = 'bad';
+    $('qmMsg').textContent = '✗ This QR belongs to ' + (other ? other.name + ' (' + other.ticket + ')' : 'someone else') + ', not ' + QT.name + '.';
+    beep(200, [300]); setTimeout(() => { qmBusy = false; }, 1500); return;
+  }
+  if (!email && /^Q[0-9a-f]{32}$/i.test(text) && PM.size) {   // a QR this phone does not know at all
+    $('qmMsg').className = 'bad'; $('qmMsg').textContent = '✗ This QR is not in the pass list.'; beep(200, [400]);
+    setTimeout(() => { qmBusy = false; }, 1500); return;
+  }
+  closeQr(); busy = true; check(text, CAT, EVENT);
+}
+$('qmManual').onclick = () => {
+  if (!QT) return;
+  const r = QT;
+  if (!confirm('Check in ' + r.name + ' (' + r.ticket + ') WITHOUT scanning a QR?\nOnly do this if you have checked their ID.')) return;
+  closeQr(); busy = true; check(r.ticket, CAT, EVENT);
+};
 $('shBody').addEventListener('change', async e => {
   if (!e.target.classList.contains('perf')) return;
   const inp = e.target, code = inp.dataset.code, mark = $('shBody').querySelector(`[data-saved="${code}"]`);
@@ -604,7 +704,7 @@ function updateGate() {
   const changed = GATEINIT && g.open !== GATEOPEN; GATEOPEN = g.open; GATEINIT = true;
   $('closedBox').hidden = g.open; $('cbText').textContent = g.open ? '' : gateText(g);
   $('reader').style.display = $('manualForm').style.display = g.open ? '' : 'none';
-  const onScanTab = $('scanTab').style.display !== 'none' && $('app').style.display === 'block';
+  const onScanTab = $('scanTab').style.display === 'block' && $('app').style.display === 'block';
   if (!g.open) stopCamera(); else if (onScanTab && !scanning) startCamera();
   if (changed && !g.open) toast('🔒 The scanner for ' + EVENT + ' is now closed.');
   if (changed && g.open && $('app').style.display === 'block') toast('🟢 The scanner for ' + EVENT + ' is now open.');
@@ -678,7 +778,8 @@ function dismiss() {
   clearTimeout(autoTimer);
   $('overlay').style.display = 'none';
   busy = false; renderStats();
-  if ($('dashTab').style.display !== 'block') { try { scanner && scanning && scanner.resume(); } catch (_) {} }
+  if ($('scanTab').style.display === 'block') { try { scanner && scanning && scanner.resume(); } catch (_) {} }
+  renderSheet();
 }
 $('overlay').onclick = dismiss;
 
