@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Anchor · Performance order</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f8f0e1; --paper:#fffaf1; --maroon:#7a1c1f; --maroon-d:#4a1115; --gold:#c9a15a;
+          --text:#3a1012; --muted:#7d5a46; --line:color-mix(in srgb, var(--gold) 50%, transparent);
+          --goldgrad: linear-gradient(135deg, #f0d99a, var(--gold) 55%, #a97744); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Poppins, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  button { font: 700 15px Poppins, sans-serif; border: 0; border-radius: 12px; padding: 12px 16px; cursor: pointer; background: var(--goldgrad); color: #3a1012; }
+  button.ghost { background: transparent; border: 1.5px solid var(--line); color: var(--maroon); }
+  input, select { padding: 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--paper); color: var(--text); font: 15px Poppins, sans-serif; width: 100%; }
+
+  /* login */
+  #login { max-width: 400px; margin: 7vh auto; padding: 26px; border-radius: 20px; color: #f3dfae;
+           background: linear-gradient(160deg, var(--maroon), var(--maroon-d)); border: 2px solid var(--gold); box-shadow: 0 20px 50px rgba(74,17,21,.35); }
+  #login h1 { font: 800 26px Cinzel, serif; text-align: center; margin: 0 0 4px; }
+  #login p { text-align: center; margin: 0 0 18px; opacity: .85; }
+  #login label { display: block; font-weight: 600; font-size: 14px; margin: 12px 0 6px; }
+  #login button { width: 100%; margin-top: 18px; }
+  .err { color: #ffd2d2; margin-top: 10px; min-height: 20px; text-align: center; }
+
+  /* top bar */
+  #app { display: none; }
+  .bar { position: sticky; top: 0; z-index: 5; background: linear-gradient(160deg, var(--maroon), var(--maroon-d)); color: #f3dfae; padding: 12px 16px; box-shadow: 0 4px 16px rgba(74,17,21,.3); }
+  .bar-in { max-width: 900px; margin: auto; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .bar h1 { font: 800 18px Cinzel, serif; margin: 0; flex: 1; min-width: 160px; }
+  .bar select { width: auto; flex: 1; min-width: 140px; padding: 9px 10px; font-size: 14px; }
+  .gsw { display: flex; border: 1.5px solid rgba(240,217,154,.5); border-radius: 10px; overflow: hidden; }
+  .gsw button { border-radius: 0; background: transparent; color: #f3dfae; padding: 8px 14px; font-size: 14px; }
+  .gsw button.on { background: var(--goldgrad); color: #3a1012; }
+
+  .wrap { max-width: 900px; margin: auto; padding: 16px; }
+  .head { text-align: center; margin: 6px 0 14px; }
+  .head .ev { font: 800 clamp(24px, 5vw, 38px) Cinzel, serif; color: var(--maroon); line-height: 1.15; }
+  .head .gp { display: inline-block; margin-top: 6px; background: var(--maroon); color: #f3dfae; font: 800 16px Cinzel, serif; padding: 3px 14px; border-radius: 10px; }
+  .live { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .live b { color: #1d6b34; } .live.stale b { color: #9b1c1c; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #16a34a; margin-right: 6px; animation: pulse 1.4s infinite; }
+  .live.stale .dot { background: #dc2626; animation: none; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  .slot { display: flex; align-items: center; gap: 14px; background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 12px 16px; margin-bottom: 12px; cursor: pointer; transition: background .3s, border-color .3s; }
+  .num { flex: none; width: 66px; height: 66px; border-radius: 50%; background: var(--maroon); color: #f3dfae; display: flex; align-items: center; justify-content: center; font: 800 32px Cinzel, serif; }
+  .info { flex: 1; min-width: 0; }
+  .code { font: 800 22px Cinzel, serif; color: var(--maroon); }
+  .dept { font-size: 18px; font-weight: 700; }
+  .st { font-size: 14px; margin-top: 2px; color: var(--muted); }
+  .st .ok { color: #1d6b34; font-weight: 700; } .st .no { color: #9b1c1c; font-weight: 700; }
+  .tag { flex: none; font-weight: 800; font-size: 13px; padding: 6px 10px; border-radius: 10px; }
+  .slot.next { border-color: #16a34a; background: #effaf1; box-shadow: 0 0 0 3px rgba(22,163,74,.25); }
+  .slot.next .tag { background: #16a34a; color: #fff; }
+  .slot.done { opacity: .5; } .slot.done .num { background: #9a8a80; } .slot.done .dept, .slot.done .code { text-decoration: line-through; }
+  .slot.done .tag { background: #e8e1d8; color: #5d5148; }
+  .slot.flash { animation: flash 1.6s ease; }
+  @keyframes flash { 0%, 40% { background: #fff1c2; border-color: var(--gold); } }
+  .sec { font: 800 15px Cinzel, serif; color: var(--muted); margin: 22px 0 10px; text-transform: uppercase; letter-spacing: .05em; }
+  .slot.unnum { cursor: default; } .slot.unnum .num { background: #e8e1d8; color: #7d5a46; font-size: 22px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+  .foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 18px; font-size: 13px; color: var(--muted); }
+  .warn { background: #fde8e8; color: #9b1c1c; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-weight: 600; }
+  @media (max-width: 520px) { .num { width: 54px; height: 54px; font-size: 26px; } .dept { font-size: 16px; } .code { font-size: 19px; } }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1>🎤 Anchor</h1>
+  <p>Live performance order for the stage</p>
+  <label for="pin">PIN</label>
+  <input id="pin" type="password" inputmode="numeric" placeholder="••••••">
+  <label for="cat">Category</label>
+  <select id="cat"></select>
+  <label for="ev">Event</label>
+  <select id="ev"></select>
+  <label>Group</label>
+  <div class="gsw" id="gswL" style="border-color:rgba(240,217,154,.6)"></div>
+  <button id="go">Show performance order</button>
+  <div class="err" id="err"></div>
+</div>
+
+<div id="app">
+  <div class="bar"><div class="bar-in">
+    <h1>🎤 <span class="fest-name"></span></h1>
+    <select id="cat2"></select>
+    <select id="ev2"></select>
+    <div class="gsw" id="gsw"></div>
+  </div></div>
+  <div class="wrap">
+    <div class="head"><div class="ev" id="hEv"></div><div class="gp" id="hGp"></div></div>
+    <div class="live" id="live"><span class="dot"></span><b>Live</b> · <span id="ago">updating…</span></div>
+    <div id="dupWarn"></div>
+    <div id="list"></div>
+    <div class="foot"><span>Tap a team when it has performed. The next team is highlighted in green.</span>
+      <button class="ghost" id="reset" style="padding:6px 12px;font-size:13px">Clear “performed” marks</button></div>
+  </div>
+</div>
+
+<script>
+const F = window.FEST, $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+const DIV = F.DIVISIONS || [], GROUPS = [...new Set(DIV.map(d => d.group))];
+const CATS = F.CATEGORIES || [...new Set(F.EVENTS.map(e => e.category))];
+document.querySelectorAll('.fest-name').forEach(e => e.textContent = F.NAME || 'Culfest');
+let PIN = '', CAT = '', EVENT = '', GROUP = '', DATA = null, lastOk = 0, prevPerf = {}, timer = null, inFlight = false;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
+
+function fillCats(sel) { sel.innerHTML = CATS.map(c => `<option>${esc(c)}</option>`).join(''); }
+function fillEvents(sel, cat) { sel.innerHTML = F.EVENTS.filter(e => e.category === cat).map(e => `<option>${esc(e.name)}</option>`).join(''); }
+function groupBtns(el, onPick) {
+  el.innerHTML = GROUPS.map(g => `<button type="button" data-g="${esc(g)}">Group ${esc(g)}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) onPick(b.dataset.g); };
+}
+const markGroup = (el, g) => el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.g === g));
+
+/* login */
+fillCats($('cat')); $('cat').onchange = () => fillEvents($('ev'), $('cat').value);
+groupBtns($('gswL'), g => { GROUP = g; markGroup($('gswL'), g); });
+const saved = store.get('anchorSel', {});
+$('cat').value = saved.CAT || CATS[0]; $('cat').onchange(); if (saved.EVENT) $('ev').value = saved.EVENT;
+GROUP = saved.GROUP || GROUPS[0] || ''; markGroup($('gswL'), GROUP);
+$('pin').value = sessionStorage.getItem('anchorPin') || '';
+
+async function api(data) {
+  const res = await fetch(F.API_URL, { method: 'POST', body: JSON.stringify(data) });
+  const j = await res.json(); if (!j.ok) throw new Error(j.error || 'Something went wrong'); return j;
+}
+$('go').onclick = async () => {
+  PIN = $('pin').value.trim(); CAT = $('cat').value; EVENT = $('ev').value;
+  if (!PIN) { $('err').textContent = 'Enter the PIN.'; return; }
+  $('err').textContent = 'Checking…';
+  try {
+    DATA = await api({ action: 'anchor', pin: PIN }); lastOk = Date.now();
+    if (!(DATA.version >= 14)) $('err').textContent = 'The Google Apps Script is an old version: deploy a New version.';
+    try { sessionStorage.setItem('anchorPin', PIN); } catch (_) {}
+    $('login').style.display = 'none'; $('app').style.display = 'block';
+    fillCats($('cat2')); $('cat2').value = CAT; fillEvents($('ev2'), CAT); $('ev2').value = EVENT;
+    groupBtns($('gsw'), g => { GROUP = g; changed(); });
+    changed(); poll();
+  } catch (e) { $('err').textContent = /fetch|Failed/i.test(e.message) ? 'No internet connection.' : /PIN/i.test(e.message) ? 'Wrong PIN.' : e.message; }
+};
+if (sessionStorage.getItem('anchorPin') && saved.EVENT) $('go').click();
+
+$('cat2').onchange = () => { CAT = $('cat2').value; fillEvents($('ev2'), CAT); EVENT = $('ev2').value; changed(); };
+$('ev2').onchange = () => { EVENT = $('ev2').value; changed(); };
+function changed() { store.set('anchorSel', { CAT, EVENT, GROUP }); markGroup($('gsw'), GROUP); prevPerf = {}; render(true); }
+
+/* live updates: every 4 seconds */
+async function poll() {
+  clearTimeout(timer);
+  if (!inFlight) {
+    inFlight = true;
+    try { DATA = await api({ action: 'anchor', pin: PIN }); lastOk = Date.now(); render(); } catch (_) {}
+    inFlight = false;
+  }
+  timer = setTimeout(poll, document.hidden ? 15000 : 4000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+setInterval(() => {
+  const s = Math.round((Date.now() - lastOk) / 1000), stale = s > 20;
+  $('live').classList.toggle('stale', stale);
+  $('live').querySelector('b').textContent = stale ? 'Not updating – check internet' : 'Live';
+  $('ago').textContent = lastOk ? 'updated ' + (s < 2 ? 'just now' : s + ' s ago') : 'updating…';
+}, 1000);
+
+const doneKey = () => 'anchorDone|' + norm(EVENT) + '|' + GROUP;
+function render(first) {
+  if (!DATA || !EVENT) return;
+  $('hEv').textContent = EVENT; $('hGp').textContent = 'GROUP ' + GROUP;
+  const done = new Set(store.get(doneKey(), []));
+  const teams = DIV.filter(d => d.group === GROUP).map(d => {
+    const k = norm(EVENT) + '|' + norm(d.dept);
+    return { d, no: DATA.perf[norm(EVENT) + '|' + GROUP + '|' + d.code] || '', reg: DATA.reg[k] || 0, came: DATA.came[k] || 0, abs: DATA.abs[k] || 0 };
+  });
+  const numd = teams.filter(t => t.no).sort((a, b) => (parseFloat(a.no) || 1e9) - (parseFloat(b.no) || 1e9) || String(a.no).localeCompare(String(b.no)));
+  const rest = teams.filter(t => !t.no && t.reg);
+  // two teams with the same number should never happen (the admin page blocks it) but show it if it does
+  const seen = {}, dups = []; numd.forEach(t => { const k = String(t.no).toUpperCase(); if (seen[k]) dups.push(k); seen[k] = 1; });
+  $('dupWarn').innerHTML = dups.length ? `<div class="warn">⚠ Perf. No. ${esc(dups.join(', '))} is given to two teams. Ask the registration desk to fix it.</div>` : '';
+  const next = numd.find(t => !done.has(t.d.code));
+  const status = t => !t.reg ? 'No registrations' : t.came ? `<span class="ok">✓ Reported · ${t.came}/${t.reg} came</span>` + (t.abs ? ` · <span class="no">${t.abs} absent</span>` : '')
+                       : t.abs && t.abs >= t.reg ? '<span class="no">✗ Did not come</span>' : `Not reported yet · ${t.reg} registered`;
+  const slot = (t, cls, tag) => `<div class="slot ${cls} ${!first && prevPerf[t.d.code] !== undefined && prevPerf[t.d.code] !== t.no ? 'flash' : ''}" data-code="${esc(t.d.code)}">
+      <div class="num">${esc(t.no || '–')}</div>
+      <div class="info"><div class="code">${esc(t.d.code)}</div><div class="dept">${esc(t.d.name)}</div><div class="st">${status(t)}</div></div>
+      ${tag ? `<div class="tag">${tag}</div>` : ''}</div>`;
+  let html = numd.length ? numd.map(t => done.has(t.d.code) ? slot(t, 'done', '✓ Performed') : t === next ? slot(t, 'next', '▶ NEXT') : slot(t, '', '')).join('')
+                         : '<div class="empty">No performance numbers yet.<br>They appear here as soon as the registration desk types them.</div>';
+  if (rest.length) html += '<div class="sec">Registered but no number yet</div>' + rest.map(t => slot(t, 'unnum', '')).join('');
+  $('list').innerHTML = html;
+  prevPerf = {}; teams.forEach(t => prevPerf[t.d.code] = t.no);
+}
+$('list').onclick = e => {
+  const s = e.target.closest('.slot'); if (!s || s.classList.contains('unnum')) return;
+  const done = new Set(store.get(doneKey(), [])), c = s.dataset.code;
+  done.has(c) ? done.delete(c) : done.add(c); store.set(doneKey(), [...done]); render(true);
+};
+$('reset').onclick = () => { if (confirm('Clear all “performed” marks for ' + EVENT + ' · Group ' + GROUP + '?')) { store.set(doneKey(), []); render(true); } };
+</script>
+</body>
+</html>
