@@ -221,7 +221,7 @@
     <div class="tabs">
       <button id="t-sheet" class="active" onclick="showTab('sheet')">📋 Sheet</button>
       <button id="t-scan" onclick="showTab('scan')">📷 Quick scan</button>
-      <button id="t-dash" onclick="showTab('dash')">🔎 All students</button>
+      <button id="t-dash" onclick="showTab('dash')" hidden>All students</button>
     </div>
   </header>
 
@@ -293,7 +293,7 @@
       <div class="sh-head">
         <div><div class="sh-title">Registration sheet · <span id="shEvent"></span> · <span class="gbadge" id="shGroup"></span></div>
           <div class="sh-sub" id="shSub"></div></div>
-        <div class="tools"><button class="small ghost" onclick="printSheet()">🖨 Print</button><button class="small ghost" onclick="sheetCsv()">⬇ Excel (CSV)</button><button class="small ghost" onclick="loadList()">↻ Refresh</button></div>
+        <div class="tools"><button class="small ghost" onclick="loadList()">↻ Refresh</button></div>
       </div>
       <div class="sh-stats" id="shStats"></div>
       <div class="absbar" style="display:none"><b id="absInfo2"></b>
@@ -630,8 +630,22 @@ $('shBody').addEventListener('change', async e => {
   mark.textContent = '…';
   try { const r = await api({ action: 'perf', pin: PIN, event: EVENT, group: GROUP, code, dept: inp.dataset.dept, no: inp.value.trim(), gate: GATE });
         PERF = r.perf; mark.textContent = '✓ saved'; setTimeout(() => { mark.textContent = ''; }, 2500); }
-  catch (err) { mark.textContent = ''; inp.value = PERF[perfKey(code)] || ''; alert('Perf. No. not saved: ' + err.message); }
+  catch (err) {
+    const m = /already given to (\S+?)\./.exec(err.message);
+    if (m && confirm('Perf. No. ' + inp.value.trim() + ' is already given to ' + m[1] + '.\n\nSwap them? ' + code + ' gets ' + inp.value.trim() + ' and ' + m[1] + ' gets ' + (PERF[perfKey(code)] || 'no number') + '.')) {
+      try { const r = await api({ action: 'perf', pin: PIN, event: EVENT, group: GROUP, code, dept: inp.dataset.dept, no: inp.value.trim(), gate: GATE, swap: true });
+            PERF = r.perf; mark.textContent = '✓ swapped'; renderSheet(true); return; }
+      catch (e2) { err = e2; }
+    }
+    mark.textContent = ''; inp.value = PERF[perfKey(code)] || ''; if (!m) alert('Perf. No. not saved: ' + err.message);
+  }
 });
+/* Perf. Nos. changed on another phone show up within a few seconds */
+setInterval(async () => {
+  if (!PIN || $('app').style.display !== 'block' || $('sheetTab').style.display !== 'block' || document.hidden) return;
+  try { const r = await api({ action: 'anchor', pin: PIN });
+        if (JSON.stringify(r.perf) !== JSON.stringify(PERF)) { PERF = r.perf; renderSheet(); } } catch (_) {}
+}, 6000);
 $('shBody').addEventListener('keydown', e => { if (e.target.classList.contains('perf') && e.key === 'Enter') e.target.blur(); });
 
 function sheetRowsFlat() {
@@ -801,7 +815,7 @@ function applyList(res) {
   PM = new Map(res.pm || []);
   BYID = new Map(rows.map(r => [String(r.ticket).toUpperCase(), r.email]));
   showSync();
-  const old = !(res.version >= 14);
+  const old = !(res.version >= 15);
   $('verWarn').hidden = !old;
   $('verWarn').innerHTML = '⚠️ The Google Apps Script is an <b>old version</b>. In Apps Script: Deploy → Manage deployments → ✏️ → Version: <b>New version</b> → Deploy.';
   if (old && !window._warned) { window._warned = true; alert('Warning: the Google Apps Script running now is an OLD version.\n\nIn Apps Script: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.'); }
