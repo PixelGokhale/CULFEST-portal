@@ -3,7 +3,7 @@
 //  Keep every ' quote and , comma. If the page goes blank, one is missing.
 // =====================================================================
 window.FEST = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbzx2ZZ8ERFXvkRW-CwBGajqptDJo5hAAAJOAjkoQw0LNJ8nJ_uFV3DB7TguMXEVUv8WQw/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbwv3uo4T3cjzL2fpHgpcZ86T07TACmYd97EJadpTl2XmYUqyBQCTVF8InJ8x35Enj5ZQw/exec',
 
   /* ---------- Basic details ---------- */
   NAME:         'Culfest 2026',
@@ -81,6 +81,25 @@ window.FEST = {
   /* ---------- 27 Events ----------
      category must match one of CATEGORIES exactly.
      Don't rename an event after registrations start. */
+  /* ---------- Group divisions: departments compete only within their group ----------
+     dept must be written exactly as in the form's Department dropdown. */
+  DIVISIONS: [
+    { group: 'A', code: 'S101', name: 'BBA',                            dept: 'BBA' },
+    { group: 'A', code: 'S102', name: 'B.Com (General and BPS)',        dept: 'B.COM (GEN/BPS)' },
+    { group: 'A', code: 'S103', name: 'Performing Arts & Sociology',    dept: 'Theatre & Sociology' },
+    { group: 'A', code: 'S104', name: 'Gujarati & Sanskrit & Hindi',    dept: 'Gujarati & Hindi & Sanskrit' },
+    { group: 'A', code: 'S105', name: 'Psychology',                     dept: 'Psychology' },
+    { group: 'A', code: 'S106', name: 'Economics',                      dept: 'Economics' },
+    { group: 'A', code: 'S107', name: 'English',                        dept: 'English' },
+    { group: 'B', code: 'S201', name: 'BDA & AI',                       dept: 'AI & BDA' },
+    { group: 'B', code: 'S202', name: 'IT & BCA & CS',                  dept: 'BCA & CS & IT' },
+    { group: 'B', code: 'S203', name: 'Mathematics & Statistics',       dept: 'Statistics & Mathematics' },
+    { group: 'B', code: 'S204', name: 'Chemistry & IC',                 dept: 'Chemistry & Industrial Chemistry' },
+    { group: 'B', code: 'S205', name: 'Botany & Zoology & Microbiology', dept: 'Botany & Zoology & Microbiology' },
+    { group: 'B', code: 'S206', name: 'Physics & Electronics',          dept: 'Physics & Electronics' },
+    { group: 'B', code: 'S207', name: 'Biochem & Biotech',              dept: 'Biochemistry & Biotechnology' }
+  ],
+
   /* ---------- Group events: team size allowed per department ----------
      event must be written exactly as in EVENTS below. min = max for a fixed team size. */
   GROUP_EVENTS: [
