@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Main Portal</title>
+<title>Admin</title>
 <script src="config.js"></script>
 <script src="groups.js"></script>
 <script src="colpick.js"></script>
@@ -26,6 +26,10 @@
   button.ghost { background: transparent; border: 1.5px solid var(--maroon); color: var(--maroon); }
   button.gold { background: var(--goldgrad); color: var(--maroon-d); }
   button:disabled { opacity: .5; cursor: wait; }
+  button.danger { background: #b42318; color: #fff; } button.danger:hover { background: #8f1c13; }
+  .danger-card { border-color: #e7b3ad; background: #fff6f5; } .danger-card h3 { color: #b42318 !important; }
+  .rs-list label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .rs-list label small { display: block; color: var(--muted); font-size: 12px; } .rs-list input[type=checkbox] { width: 18px; height: 18px; margin-top: 2px; }
   .err { color: #b42318; margin-top: 10px; min-height: 20px; }
   .ok { color: #1d6b34; font-weight: 600; }
   .muted { color: var(--muted); }
@@ -208,7 +212,7 @@
 <body>
 
 <div id="login">
-  <h1>Main Portal</h1>
+  <h1>Admin</h1>
   <p>QR passes, event sheets, judging and results.</p>
   <input id="pin" type="password" inputmode="numeric" placeholder="Admin PIN">
   <button id="loginBtn">Log in</button>
@@ -217,7 +221,7 @@
 
 <div id="app" class="wrap">
   <header>
-    <h1><img id="logo" alt="" hidden><span><span id="fname"></span> · Main Portal</span></h1>
+    <h1><img id="logo" alt="" hidden><span><span id="fname"></span> · Admin</span></h1>
   </header>
   <nav class="nav">
     <div class="ng"><span>Start</span><div><button id="t-home" class="active" onclick="tab('home')">🏠 Home</button></div></div>
@@ -248,7 +252,7 @@
   <!-- HOME -->
   <div id="v-home">
     <div class="tiles">
-      <a class="tile big" id="lnkAdmin" target="_blank"><div class="ic">📷</div><b>Admin portal</b><small>For the registration desk at each event: scanner, team sheet and performance numbers.</small></a>
+      <a class="tile big" id="lnkAdmin" target="_blank"><div class="ic">📷</div><b>Desk Manager</b><small>For the registration desk at each event: scanner, team sheet and performance numbers.</small></a>
       <a class="tile big" id="lnkAnchor" target="_blank"><div class="ic">🎤</div><b>Anchor</b><small>Live performance order for the stage.</small></a>
       <div class="tile big" onclick="tab('judge')"><div class="ic">⚖</div><b>Judges portal</b><small>Judges' names, their marks, total and ranking, print results.</small></div>
       <div class="tile big" onclick="openHead('Music')"><div class="ic">🎵</div><b>Music</b><small>Event head view: all Music events.</small></div>
@@ -266,11 +270,16 @@
     </div>
     <div class="card" style="margin-top:14px">
       <h3>Links to share</h3>
-      <div class="linkrow"><b style="width:120px">Admin portal</b><code id="uAdmin"></code><button class="ghost sm" type="button" onclick="copyLink('uAdmin')">Copy</button></div>
+      <div class="linkrow"><b style="width:120px">Desk Manager</b><code id="uAdmin"></code><button class="ghost sm" type="button" onclick="copyLink('uAdmin')">Copy</button></div>
       <div class="linkrow"><b style="width:120px">Anchor</b><code id="uAnchor"></code><button class="ghost sm" type="button" onclick="copyLink('uAnchor')">Copy</button></div>
       <div class="linkrow"><b style="width:120px">Judges portal</b><code id="uJudges"></code><button class="ghost sm" type="button" onclick="copyLink('uJudges')">Copy</button></div>
       <div class="linkrow"><b style="width:120px">Event heads</b><code id="uHeads"></code><button class="ghost sm" type="button" onclick="copyLink('uHeads')">Copy</button></div>
-      <p class="muted" style="font-size:13px;margin-bottom:0">Never share this main portal link or its PIN with volunteers.</p>
+      <p class="muted" style="font-size:13px;margin-bottom:0">Never share this Admin link or its PIN with volunteers.</p>
+    </div>
+    <div class="card danger-card">
+      <h3>⚠ Reset all data</h3>
+      <p class="muted" style="font-size:13px;margin:0 0 12px">Clears registrations, QR passes, check-ins, performance numbers, judges' marks and the log, for example after a test run. A backup copy of the whole Google Sheet is made first. Old QR passes stop working.</p>
+      <button type="button" class="danger" id="resetAllBtn">Reset data…</button>
     </div>
   </div>
 
@@ -497,7 +506,7 @@ $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
   try {
     const c = await api({ action: 'check', events: CFG_EVENTS });
-    if (c.version !== undefined && c.version < 23) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    if (c.version !== undefined && c.version < 24) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
     try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
     applyCheck(c); loadStudents(); loadSender(); tab('home');
@@ -1136,10 +1145,10 @@ function ecClick(e) {
   if (b.dataset.in) {
     const r = EC.rows.find(x => x.email === b.dataset.em);
     if (!confirm('Check in ' + (r ? r.name : b.dataset.in) + ' for ' + ecEv() + '?\nOnly if you have checked them in person.')) return;
-    return ecAct({ action: 'checkin', code: b.dataset.in, event: ecEv(), category: catOf2(ecEv()), gate: 'Main portal', venue: 'Main portal', at: Date.now(), group: ecG(), groupDepts: DIV.filter(d => d.group === ecG()).map(d => d.dept) },
+    return ecAct({ action: 'checkin', code: b.dataset.in, event: ecEv(), category: catOf2(ecEv()), gate: 'Admin', venue: 'Admin', at: Date.now(), group: ecG(), groupDepts: DIV.filter(d => d.group === ecG()).map(d => d.dept) },
       r => { if (r.status !== 'admitted') alert(r.status === 'closed' ? 'The scanner for this event is closed right now. Open it with an exemption in Scanner times.' : r.status === 'already' ? 'Already entered.' : r.status === 'wrong_group' ? 'This student is in the other group.' : r.status === 'not_registered' ? 'Not registered for this event.' : 'Result: ' + r.status); });
   }
-  if (b.dataset.no) { if (confirm("Mark as DIDN'T COME for " + ecEv() + '?')) ecAct({ action: 'absent', event: ecEv(), category: catOf2(ecEv()), emails: [b.dataset.no], gate: 'Main portal' }); return; }
+  if (b.dataset.no) { if (confirm("Mark as DIDN'T COME for " + ecEv() + '?')) ecAct({ action: 'absent', event: ecEv(), category: catOf2(ecEv()), emails: [b.dataset.no], gate: 'Admin' }); return; }
   if (b.dataset.undo) { if (confirm('Undo this check-in?')) ecAct({ action: 'undo', email: b.dataset.undo, event: ecEv() }); return; }
   if (b.dataset.unabs) { ecAct({ action: 'absent', event: ecEv(), category: catOf2(ecEv()), emails: [b.dataset.unabs], undo: true }); return; }
   if (b.closest('label') || b.tagName === 'INPUT') return;
@@ -1147,7 +1156,7 @@ function ecClick(e) {
 }
 async function ecPerf(e) {
   const inp = e.target; if (!inp.classList.contains('ecperf')) return;
-  const code = inp.dataset.code, no = inp.value.trim(), body = { action: 'perf', event: ecEv(), group: ecG(), code, dept: inp.dataset.dept, no, gate: 'Main portal' };
+  const code = inp.dataset.code, no = inp.value.trim(), body = { action: 'perf', event: ecEv(), group: ecG(), code, dept: inp.dataset.dept, no, gate: 'Admin' };
   try { const r = await api(body); EC.perf = r.perf; }
   catch (err) {
     const m = /already given to (\S+?)\./.exec(err.message);
@@ -1461,6 +1470,36 @@ function renderCheck(c) {
     ${unknown.length ? `<div class="warn">⚠ ${unknown.length} event name(s) in the form don't match the event list in config.js, so volunteers can't pick them in the scanner: <b>${unknown.map(([e]) => esc(e)).join(', ')}</b>. Change those names in config.js to match the form exactly.</div>` : '<p class="ok">All form events match the scanner event list 👍</p>'}`;
 }
 
+/* ---------- reset all data ---------- */
+const RESET_OPTS = [
+  ['reg', 'Registrations + QR passes', 'Form Data and Passes sheets. Every QR already sent stops working.', true],
+  ['scans', "Check-ins + didn't come", "Scans and Didn't Come sheets.", true],
+  ['perf', 'Performance numbers', 'Performance sheet (anchor screen becomes empty).', true],
+  ['results', "Judges' marks + judges' names", 'Results and Judges sheets. Championship becomes empty.', true],
+  ['log', 'Scanner log', 'Scanner Log sheet (exemptions, resets).', true],
+  ['times', 'Scanner times', 'Open/close time of every event.', false]
+];
+$('resetAllBtn').onclick = async () => {
+  const body = `<p style="margin-top:0">Choose what to clear. Group divisions, the email sender and the PINs are kept.</p>
+    <div class="rs-list">${RESET_OPTS.map(([k, t, d, on]) => `<label><input type="checkbox" class="rsPart" value="${k}"${on ? ' checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>
+    <label style="display:flex;gap:10px;align-items:center;margin:12px 0;font-size:14px"><input type="checkbox" id="rsBackup" checked style="width:18px;height:18px"> <span><b>Make a backup copy first</b> (recommended, it appears in your Google Drive)</span></label>
+    <p style="margin:10px 0 6px">Type <b>RESET</b> to confirm:</p><input id="rsWord" autocomplete="off" placeholder="RESET" style="width:100%">
+    <div class="err" id="rsErr"></div>`;
+  const go = await modal('⚠ Reset data', body, [['Reset now', 'danger', 'go'], ['Cancel', 'ghost', null]]);
+  if (!go) return;
+  const parts = [...document.querySelectorAll('.rsPart:checked')].map(x => x.value), word = $('rsWord').value.trim(), backup = $('rsBackup').checked;
+  if (!parts.length) return alert('Nothing was chosen, so nothing was reset.');
+  if (word.toUpperCase() !== 'RESET') return alert('You did not type RESET, so nothing was reset.');
+  if (!backup && !confirm('No backup will be made. The cleared data cannot be brought back. Continue?')) return;
+  const btn = $('resetAllBtn'); btn.disabled = true; btn.textContent = 'Resetting… (making backup)';
+  try {
+    const r = await api({ action: 'resetAll', confirm: word, parts, backup, gate: 'Admin' });
+    const n = Object.values(r.cleared || {}).reduce((a, b) => a + b, 0);
+    await modal('✅ Data reset', `<p>${n} row(s) cleared.</p>` + (r.backup ? `<p>Backup copy: <a href="${esc(r.backup)}" target="_blank" rel="noopener">open the backup sheet</a></p>` : '<p>No backup was made.</p>'), [['OK', 'gold', true]]);
+    location.reload();
+  } catch (e) { alert('Reset failed: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Reset data…'; }
+};
 try { const s = sessionStorage.getItem('festPortal'); if (s) { $('pin').value = s; $('loginBtn').click(); } } catch (_) {}
 </script>
 </body>
