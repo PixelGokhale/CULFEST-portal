@@ -206,6 +206,7 @@
   <img id="loginLogo" alt="" hidden style="max-height:80px;max-width:200px;display:block;margin:0 auto 14px">
   <h1><span class="fest-name"></span> Desk Manager</h1>
   <p>Scan entry passes and see live registrations.</p>
+  <div id="keepWho" hidden style="background:rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px;text-align:center"></div>
   <label for="pin">Desk Manager PIN</label>
   <input id="pin" type="password" inputmode="numeric" placeholder="••••••">
   <label for="gate">Your name</label>
@@ -257,7 +258,7 @@
       🟢 <b>Green</b>: registered for this event, let them in. &nbsp; 🟠 <b>Orange</b>: not registered for this event (shows what they did register for).
       &nbsp; 🟤 <b>Brown</b>: wrong group (their department is in the other group).
       &nbsp; 🔴 <b>Red</b>: fake or unknown pass.<br>
-      If a phone has no QR, type their ticket code or email above, or search them in the Dashboard tab.
+      If a phone has no QR, type their ticket code or email above, or use “No phone? Check in without QR” on their row in the Sheet.
     </div>
   </div>
 
@@ -392,7 +393,7 @@ $('loginBtn').onclick = async () => {
     try { sessionStorage.setItem('festAdmin2', JSON.stringify({ PIN, GATE, CAT, EVENT, VENUE, GROUP })); } catch (_) {}
     $('login').style.display = 'none';
     $('app').style.display = 'block';
-    $('who').innerHTML = esc(GATE) + ' · <b>' + esc(CAT) + ' – ' + esc(EVENT) + '</b>' + (GROUP ? ' · <span class="gbadge">Group ' + esc(GROUP) + '</span>' : '') + (VENUE ? ' at ' + esc(VENUE) : '') + ' · <a href="#" onclick="logout();return false" style="color:inherit">change</a>';
+    $('who').innerHTML = esc(GATE) + ' · <b>' + esc(CAT) + ' – ' + esc(EVENT) + '</b>' + (GROUP ? ' · <span class="gbadge">Group ' + esc(GROUP) + '</span>' : '') + (VENUE ? ' at ' + esc(VENUE) : '') + ' · <a href="#" onclick="changeEvent();return false" style="color:inherit">change event</a> · <a href="#" onclick="logout();return false" style="color:inherit">log out</a>';
     $('lReg').textContent = 'Registered';
     applyList(res);
     showTab('sheet');
@@ -400,9 +401,15 @@ $('loginBtn').onclick = async () => {
     flushQueue();
   } catch (e) {
     $('loginErr').textContent = e.message;
+    if (/pin/i.test(e.message)) { $('pin').style.display = ''; document.querySelector('label[for="pin"]').style.display = ''; $('pin').value = ''; }   // PIN changed: ask again
   }
 };
 function logout() { try { sessionStorage.removeItem('festAdmin2'); } catch (_) {} location.reload(); }
+/* change the event / group / venue without typing the PIN and name again (kept only until this tab is closed) */
+function changeEvent() {
+  try { const s = JSON.parse(sessionStorage.getItem('festAdmin2')) || {}; s.EVENT = ''; sessionStorage.setItem('festAdmin2', JSON.stringify(s)); } catch (_) {}
+  location.reload();
+}
 
 /* ---------- tabs + camera ---------- */
 function showTab(t) {
@@ -961,6 +968,15 @@ try {
   if (s && s.EVENT) {
     $('pin').value = s.PIN; $('gate').value = s.GATE; $('evFilter').value = s.CAT; $('evFilter').onchange();
     $('eventSel').value = s.EVENT; $('venueSel').value = s.VENUE || ''; pickGroup(s.GROUP || ''); $('loginBtn').click();
+  } else if (s && s.PIN && s.GATE) {
+    // came back from "change event": PIN and name are remembered, only pick the event again
+    $('pin').value = s.PIN; $('gate').value = s.GATE;
+    ['pin', 'gate'].forEach(id => { $(id).style.display = 'none'; document.querySelector('label[for="' + id + '"]').style.display = 'none'; });
+    $('keepWho').hidden = false;
+    $('keepWho').innerHTML = 'Scanning as <b>' + esc(s.GATE) + '</b> · <a href="#" onclick="logout();return false" style="color:inherit">not you? log out</a>';
+    if (s.CAT) { $('evFilter').value = s.CAT; $('evFilter').onchange(); }
+    $('venueSel').value = s.VENUE || ''; pickGroup(s.GROUP || '');
+    $('loginBtn').textContent = 'Open this event';
   }
 } catch (_) {}
 </script>
