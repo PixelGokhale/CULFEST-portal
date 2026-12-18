@@ -250,7 +250,7 @@
     <div class="tiles">
       <a class="tile big" id="lnkAdmin" target="_blank"><div class="ic">📷</div><b>Admin portal</b><small>For the registration desk at each event: scanner, team sheet and performance numbers.</small></a>
       <a class="tile big" id="lnkAnchor" target="_blank"><div class="ic">🎤</div><b>Anchor</b><small>Live performance order for the stage.</small></a>
-      <div class="tile big" onclick="tab('judge')"><div class="ic">⚖</div><b>Judges portal</b><small>Judges' names, their marks, average and ranking, print results.</small></div>
+      <div class="tile big" onclick="tab('judge')"><div class="ic">⚖</div><b>Judges portal</b><small>Judges' names, their marks, total and ranking, print results.</small></div>
       <div class="tile big" onclick="openHead('Music')"><div class="ic">🎵</div><b>Music</b><small>Event head view: all Music events.</small></div>
       <div class="tile big" onclick="openHead('Literary')"><div class="ic">📚</div><b>Literary</b><small>Event head view: all Literary events.</small></div>
       <div class="tile big" onclick="openHead('Dance')"><div class="ic">💃</div><b>Dance</b><small>Event head view: all Dance events.</small></div>
@@ -497,7 +497,7 @@ $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
   try {
     const c = await api({ action: 'check', events: CFG_EVENTS });
-    if (c.version !== undefined && c.version < 22) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    if (c.version !== undefined && c.version < 23) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
     try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
     applyCheck(c); loadStudents(); loadSender(); tab('home');
@@ -1235,13 +1235,13 @@ const RP_TYPES = {
   codecount: { t: '🏷 Code-wise count', d: 'The same, per team code', level: 'reg', summary: ['code'] },
   noqr: { t: '✉ QR not sent', d: 'Students who have no QR pass yet', level: 'stu', only: r => r.status === 'No QR yet',
     cols: [['group', 'Group'], ['code', 'Code'], ['name', 'Student Name'], ['roll', 'Roll No'], ['email', 'Email'], ['events', 'Events']], sort: ['group', 'code', 'name'] },
-  results: { t: '🏆 Results', d: 'Rank and average of every team', level: 'reg', perEvent: true, team: true, only: r => r.avg !== '',
-    cols: [['group', 'Group'], ['rank', 'Rank'], ['perf', 'Perf. No.'], ['code', 'Code'], ['avg', 'Total (Avg)']], sort: ['event', 'group', 'rankN'] }
+  results: { t: '🏆 Results', d: 'Rank and total of every team', level: 'reg', perEvent: true, team: true, only: r => r.avg !== '',
+    cols: [['group', 'Group'], ['rank', 'Rank'], ['perf', 'Perf. No.'], ['code', 'Code'], ['avg', 'Total']], sort: ['event', 'group', 'rankN'] }
 };
 const RP_POOL_REG = [['event', 'Event'], ['category', 'Category'], ['group', 'Group'], ['code', 'Code'], ['department', 'Department'], ['perf', 'Perf. No.'],
   ['name', 'Student Name'], ['roll', 'Roll No'], ['ticket', 'Ticket'], ['phone', 'Phone'], ['email', 'Email'], ['events', 'All events of the student'],
   ['checkin', 'Checked in?'], ['scannedBy', 'Done by'], ['venue', 'Where'], ['scanTime', 'Time']];
-const RP_POOL_TEAM = [['event', 'Event'], ['category', 'Category'], ['group', 'Group'], ['rank', 'Rank'], ['perf', 'Perf. No.'], ['code', 'Code'], ['department', 'Department'], ['avg', 'Total (Avg)']];
+const RP_POOL_TEAM = [['event', 'Event'], ['category', 'Category'], ['group', 'Group'], ['rank', 'Rank'], ['perf', 'Perf. No.'], ['code', 'Code'], ['department', 'Department'], ['avg', 'Total']];
 const RP_POOL_STU = [['group', 'Group'], ['code', 'Code'], ['department', 'Department'], ['name', 'Student Name'], ['roll', 'Roll No'], ['ticket', 'Ticket'], ['phone', 'Phone'], ['email', 'Email'], ['events', 'Events']];
 /* every column this report can have; the report's usual ones are ticked */
 function rpPool(t) {
