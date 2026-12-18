@@ -112,14 +112,14 @@
 
   <div class="card">
     <h3>Marks</h3>
-    <div class="tablewrap"><table><thead><tr><th>Performance No.</th><th>Code</th><th id="h1">Judge 1</th><th id="h2">Judge 2</th><th id="h3">Judge 3</th><th>Total (Avg)</th></tr></thead><tbody id="jBody"></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Performance No.</th><th>Code</th><th id="h1">Judge 1</th><th id="h2">Judge 2</th><th id="h3">Judge 3</th><th>Total</th></tr></thead><tbody id="jBody"></tbody></table></div>
     <div class="acts"><button class="gold" id="jSave" type="button">💾 Save marks</button><span id="jSaved"></span>
       <button class="ghost" id="jReset" type="button" style="margin-left:auto;border-color:#9b1c1c;color:#9b1c1c">↺ Reset this event's marks</button></div>
   </div>
 
   <div class="card" id="jResCard" hidden>
     <h3>Results · <span id="jResTitle"></span></h3>
-    <div class="tablewrap"><table><thead><tr><th>Rank</th><th>Performance No.</th><th>Code</th><th id="r1">Judge 1</th><th id="r2">Judge 2</th><th id="r3">Judge 3</th><th>Total (Avg)</th></tr></thead><tbody id="jRes"></tbody></table></div>
+    <div class="tablewrap"><table><thead><tr><th>Rank</th><th>Performance No.</th><th>Code</th><th id="r1">Judge 1</th><th id="r2">Judge 2</th><th id="r3">Judge 3</th><th>Total</th></tr></thead><tbody id="jRes"></tbody></table></div>
     <div class="acts"><button class="gold" id="jPrint" type="button">🖨 Print results</button><button class="ghost" id="jXlsx" type="button">⬇ Download Excel</button></div>
   </div>
 </div>
@@ -151,7 +151,7 @@ async function login(pin) {
   PIN = pin; $('loginErr').textContent = 'Checking…';
   try {
     const r = await api({ action: 'whoami' });
-    if (!(r.version >= 22)) { $('loginErr').textContent = 'The Google Apps Script is an old version: deploy a New version.'; return; }
+    if (!(r.version >= 23)) { $('loginErr').textContent = 'The Google Apps Script is an old version: deploy a New version.'; return; }
     try { sessionStorage.setItem('judgePin', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block'; setup(); load();
   } catch (e) { $('loginErr').textContent = e.message; if (EMBED) { $('login').style.display = 'block'; } }
@@ -204,8 +204,8 @@ function teams() {
 }
 function avgRow(tr) {
   const v = [...tr.querySelectorAll('input[data-j]')].map(i => i.value.trim()).filter(x => x !== '' && isFinite(Number(x))).map(Number);
-  tr.querySelector('.avg').textContent = v.length ? fmtN(v.reduce((a, b) => a + b, 0) / v.length) : '–';
-  tr.classList.toggle('part', v.length > 0 && v.length < 3);
+  tr.querySelector('.avg').textContent = v.length ? fmtN(v.reduce((a, b) => a + b, 0)) : '–';
+  tr.classList.toggle('part', v.length > 0 && v.length < 3); tr.querySelector('.avg').title = v.length && v.length < 3 ? 'Only ' + v.length + ' judge(s) marked so far' : '';
 }
 function render() {
   const t = teams(); headers();
@@ -239,7 +239,7 @@ async function save() {
   const bad = rows.find(r => [r.j1, r.j2, r.j3].some(v => v !== '' && !isFinite(Number(v))));
   if (bad) { alert('Marks for ' + bad.code + ' must be numbers.'); return; }
   const part = rows.filter(r => [r.j1, r.j2, r.j3].some(v => v === '') && [r.j1, r.j2, r.j3].some(v => v !== ''));
-  if (part.length && !confirm(part.map(r => r.code).join(', ') + ' do not have marks from all 3 judges. Their average will use only the marks entered. Save anyway?')) return;
+  if (part.length && !confirm(part.map(r => r.code).join(', ') + ' do not have marks from all 3 judges. Their total will only add the marks entered. Save anyway?')) return;
   $('jSave').disabled = true; $('jSaved').textContent = 'Saving…';
   try {
     if (names().join('|') !== JNAMES.join('|')) await saveNames();
@@ -253,13 +253,13 @@ async function save() {
 const head = (title, sub) => `<h2>${esc(F.COLLEGE_NAME || '')}</h2><h2 style="font-size:14px;margin-top:3px">${esc(F.NAME || '')} – ${esc(F.SUBTITLE || '')}</h2><h3>${esc(title)}</h3>${sub ? `<div class="pm">${sub}</div>` : ''}`;
 function printHtml(html) { $('printArea').innerHTML = html; window.print(); }
 /* columns that the result sheets can show; labels carry the judges' names */
-const jHead = k => k.startsWith('j') && k.length === 2 ? 'Judge ' + k[1] + (names()[+k[1] - 1] ? '<small>' + esc(names()[+k[1] - 1]) + '</small>' : '') : esc(({ rank: 'Rank', perf: 'Performance No.', code: 'Code', avg: 'Total (Avg)', dept: 'Department', marks: 'Marks', remarks: 'Remarks' })[k] || k);
-const jPlain = k => k.startsWith('j') && k.length === 2 ? jLabel(+k[1]) : ({ rank: 'Rank', perf: 'Performance No.', code: 'Code', avg: 'Total (Avg)', dept: 'Department', marks: 'Marks', remarks: 'Remarks' })[k] || k;
+const jHead = k => k.startsWith('j') && k.length === 2 ? 'Judge ' + k[1] + (names()[+k[1] - 1] ? '<small>' + esc(names()[+k[1] - 1]) + '</small>' : '') : esc(({ rank: 'Rank', perf: 'Performance No.', code: 'Code', avg: 'Total', dept: 'Department', marks: 'Marks', remarks: 'Remarks' })[k] || k);
+const jPlain = k => k.startsWith('j') && k.length === 2 ? jLabel(+k[1]) : ({ rank: 'Rank', perf: 'Performance No.', code: 'Code', avg: 'Total', dept: 'Department', marks: 'Marks', remarks: 'Remarks' })[k] || k;
 const deptOf = code => (DIV.find(d => d.code === code) || {}).name || '';
 const thJ = i => `<th>Judge ${i}${names()[i - 1] ? `<small>${esc(names()[i - 1])}</small>` : ''}</th>`;
 async function printResults() {
   if (JDIRTY && !confirm('Some marks are not saved, so the printed results will not include them. Print anyway?')) return;
-  const cols = await pickColumns('j-results', [['rank', 'Rank'], ['perf', 'Performance No.'], ['code', 'Code'], ['dept', 'Department', false], ['j1', jLabel(1)], ['j2', jLabel(2)], ['j3', jLabel(3)], ['avg', 'Total (Avg)']], 'Columns to print'); if (!cols) return;
+  const cols = await pickColumns('j-results', [['rank', 'Rank'], ['perf', 'Performance No.'], ['code', 'Code'], ['dept', 'Department', false], ['j1', jLabel(1)], ['j2', jLabel(2)], ['j3', jLabel(3)], ['avg', 'Total']], 'Columns to print'); if (!cols) return;
   const list = sorted(), val = (r, k) => k === 'dept' ? deptOf(r.code) : k.startsWith('j') || k === 'avg' ? fmtN(r[k]) : r[k];
   printHtml(head('RESULTS – ' + EV().toUpperCase() + ' – GROUP ' + G(),
       `<span>Category: <b>${esc(catOf(EV()))}</b></span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
@@ -280,7 +280,7 @@ async function printBlank() {
 /* the same layout as the printed results, with empty boxes for the 3 judges to fill in */
 async function printEmpty() {
   const t = teams(), rows = t.length ? t : DIV.filter(d => d.group === G()).map(d => ({ code: d.code, perf: '' }));
-  const cols = await pickColumns('j-empty', [['perf', 'Performance No.'], ['code', 'Code'], ['dept', 'Department', false], ['j1', jLabel(1)], ['j2', jLabel(2)], ['j3', jLabel(3)], ['avg', 'Total (Avg)']], 'Columns for the empty marks sheet'); if (!cols) return;
+  const cols = await pickColumns('j-empty', [['perf', 'Performance No.'], ['code', 'Code'], ['dept', 'Department', false], ['j1', jLabel(1)], ['j2', jLabel(2)], ['j3', jLabel(3)], ['avg', 'Total']], 'Columns for the empty marks sheet'); if (!cols) return;
   const cell = (x, k) => k === 'perf' ? `<b>${esc(x.perf || (x.res || {}).perf || '')}</b>` : k === 'code' ? `<b>${esc(x.code)}</b>` : k === 'dept' ? esc(deptOf(x.code)) : '';
   printHtml(head('MARKS SHEET – ' + EV().toUpperCase() + ' – GROUP ' + G(),
       `<span>Category: <b>${esc(catOf(EV()))}</b></span><span>Date: ________________</span>`) +
@@ -301,7 +301,7 @@ async function resetMarks() {
 }
 async function xlsx() {
   if (!window.XLSX) { alert('The Excel maker did not load. Check the internet and refresh.'); return; }
-  const cols = await pickColumns('j-results', [['rank', 'Rank'], ['perf', 'Performance No.'], ['code', 'Code'], ['dept', 'Department', false], ['j1', jLabel(1)], ['j2', jLabel(2)], ['j3', jLabel(3)], ['avg', 'Total (Avg)']], 'Columns for the Excel file'); if (!cols) return;
+  const cols = await pickColumns('j-results', [['rank', 'Rank'], ['perf', 'Performance No.'], ['code', 'Code'], ['dept', 'Department', false], ['j1', jLabel(1)], ['j2', jLabel(2)], ['j3', jLabel(3)], ['avg', 'Total']], 'Columns for the Excel file'); if (!cols) return;
   const list = sorted(), val = (r, k) => k === 'dept' ? deptOf(r.code) : r[k];
   const ws = XLSX.utils.aoa_to_sheet([cols.map(c => jPlain(c[0]))].concat(list.map(r => cols.map(c => val(r, c[0])))));
   ws['!cols'] = cols.map(c => ({ wch: c[0].startsWith('j') ? 22 : c[0] === 'dept' ? 30 : 14 }));
