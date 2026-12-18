@@ -563,7 +563,7 @@ function renderSheet(force) {
     : '<p class="muted">No one from this group has registered for this event.</p>') +
     (empty.length && list.length ? `<p class="muted" style="font-size:13px;margin:4px 2px 14px">No registrations from: ${empty.map(esc).join(', ')}</p>` : '') +
     // performance numbers, below the list
-    (list.length ? `<div class="perfcard"><h4>🎤 Performance numbers</h4><p class="muted" style="font-size:13px;margin:0 0 10px">Type each team's number. It saves by itself and shows up on the anchor screen, the judges portal and the Admin page.</p>
+    (list.length ? `<div class="perfcard"><h4>🎤 Performance numbers</h4><p class="muted" style="font-size:13px;margin:0 0 10px">Type each team's number. It saves by itself and shows up on the anchor screen and the Admin page.</p>
       <div class="perfgrid">${teams.filter(t => t.members.length).map(t => { const n = t.members.length, c = t.members.filter(r => memberState(r).s === 'came').length;
         const size = rule ? (n < rule.min ? ` · <span class="bad">needs ${rule.min}</span>` : n > rule.max ? ` · <span class="bad">max ${rule.max}</span>` : '') : '';
         return `<div class="perfrow"><span class="tcode">${esc(t.div.code)}</span><span class="pinfo">${c}/${n} came${size}</span>
