@@ -7,6 +7,7 @@
 <title>Main Portal</title>
 <script src="config.js"></script>
 <script src="groups.js"></script>
+<script src="colpick.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -951,28 +952,32 @@ function esRender() {
   $('esBody').innerHTML = rows.length ? rows.slice(0, 1500).map(r => '<tr>' + r.map((v, i) => `<td>${i === 10 && v.startsWith('Came') ? '<span class="ok">' + esc(v) + '</span>' : i === 10 && v === "Didn't come" ? '<span class="bad">' + esc(v) + '</span>' : esc(v)}</td>`).join('') + '</tr>').join('')
     : '<tr><td colspan="11" class="muted">No registrations for this choice.</td></tr>';
 }
-function esXlsx() {
+async function esXlsx() {
   const rows = esRows(); if (!rows.length) { alert('Nothing to download for this choice.'); return; }
   if (!window.XLSX) { alert('The Excel maker did not load. Check the internet and refresh.'); return; }
-  const wb = XLSX.utils.book_new(), cols = [24, 11, 9, 7, 24, 14, 40, 16, 22, 18, 14].map(w => ({ wch: w }));
+  const cols = await pickColumns('eventsheet', ES_HEAD.map(h => [h, h, true]), 'Columns for the Excel file'); if (!cols) return;
+  const idx = cols.map(c => ES_HEAD.indexOf(c[0]));
+  const wb = XLSX.utils.book_new(), widths = idx.map(i => ({ wch: [24, 11, 9, 7, 24, 14, 40, 16, 22, 18, 14][i] }));
   const byEv = {}; rows.forEach(r => (byEv[r[0]] = byEv[r[0]] || []).push(r));
   const names = new Set();
   Object.keys(byEv).forEach(ev => {
     let n = ev.replace(/[\[\]:*?\/\\]/g, '').slice(0, 28) || 'Sheet', base = n, i = 2;
     while (names.has(n)) n = base.slice(0, 26) + ' ' + i++;
     names.add(n);
-    const ws = XLSX.utils.aoa_to_sheet([ES_HEAD].concat(byEv[ev])); ws['!cols'] = cols;
+    const ws = XLSX.utils.aoa_to_sheet([cols.map(c => c[1])].concat(byEv[ev].map(r => idx.map(i => r[i])))); ws['!cols'] = widths;
     XLSX.utils.book_append_sheet(wb, ws, n);
   });
   const g = $('esGrp').value;
   XLSX.writeFile(wb, 'Culfest_' + safeName($('esEv').value || $('esCat').value || 'All_events') + (g ? '_Group_' + g : '') + '.xlsx');
 }
-function esPrint() {
+async function esPrint() {
   const rows = esRows(); if (!rows.length) { alert('Nothing to print for this choice.'); return; }
+  const cols = await pickColumns('eventsheet', ES_HEAD.map(h => [h, h, true]), 'Columns to print'); if (!cols) return;
+  const idx = cols.map(c => ES_HEAD.indexOf(c[0]));
   const g = $('esGrp').value, title = 'EVENT SHEET – ' + ($('esEv').value || $('esCat').value || 'ALL EVENTS').toUpperCase() + (g ? ' – GROUP ' + g : '');
-  printHtml('<style>@page { size: A4 landscape; }</style>' + head(title, `<span>${rows.length} registration(s)</span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
-    '<table><thead><tr>' + ES_HEAD.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' +
-    rows.map(r => '<tr>' + r.map((v, i) => `<td class="${[0, 4, 6].includes(i) ? 'l' : ''}">${esc(v)}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
+  printHtml((cols.length > 6 ? '<style>@page { size: A4 landscape; }</style>' : '') + head(title, `<span>${rows.length} registration(s)</span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
+    '<table><thead><tr>' + cols.map(c => `<th>${esc(c[1])}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + idx.map(i => `<td class="${[0, 4, 6].includes(i) ? 'l' : ''}">${esc(r[i])}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
 }
 
 /* ---------- event heads: shown inside this page ---------- */
@@ -1191,21 +1196,25 @@ function chRender() {
       ${rows.map(r => `<tr class="${r.pts && r.rank <= 3 ? 'rank' + r.rank : ''}" title="${esc(r.wins.join(', '))}"><td class="pn">${r.pts ? esc(r.rank) : '–'}</td><td class="code">${esc(r.code)}</td><td>${r.m[0]}</td><td>${r.m[1]}</td><td>${r.m[2]}</td><td class="pts">${r.pts}</td></tr>`).join('')}
       </tbody></table></div></div>`; }).join('');
 }
-function chPrint() {
+const CH_COLS = [['rank', 'Rank'], ['code', 'Code'], ['dept', 'Department'], ['m1', '1st'], ['m2', '2nd'], ['m3', '3rd'], ['pts', 'Points'], ['wins', 'Placings', false]];
+const chRow = r => ({ rank: r.pts ? r.rank : '–', code: r.code, dept: (DIV.find(d => d.code === r.code) || {}).name || '', m1: r.m[0], m2: r.m[1], m3: r.m[2], pts: r.pts, wins: r.wins.join(', ') });
+async function chPrint() {
   if (!CH) return;
+  const cols = await pickColumns('champ', CH_COLS, 'Columns to print'); if (!cols) return;
   const pts = chPts();
   printHtml(head('CHAMPIONSHIP STANDINGS', `<span>Points: 1st = ${pts[0]}, 2nd = ${pts[1]}, 3rd = ${pts[2]}</span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
     GRPS.map(g => { const { rows, evs } = chTable(g);
-      return `<h3>GROUP ${esc(g)}</h3><p style="font-size:12px;text-align:center;margin:0 0 6px">${evs.length} event(s) with results</p><table><thead><tr><th>Rank</th><th>Code</th><th>1st</th><th>2nd</th><th>3rd</th><th>Points</th></tr></thead><tbody>` +
-        rows.map(r => `<tr><td>${r.pts ? r.rank : '–'}</td><td><b>${esc(r.code)}</b></td><td>${r.m[0]}</td><td>${r.m[1]}</td><td>${r.m[2]}</td><td><b>${r.pts}</b></td></tr>`).join('') + '</tbody></table>'; }).join('') +
+      return `<h3>GROUP ${esc(g)}</h3><p style="font-size:12px;text-align:center;margin:0 0 6px">${evs.length} event(s) with results</p><table><thead><tr>${cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>` +
+        rows.map(chRow).map(r => '<tr>' + cols.map(c => `<td class="${c[0] === 'wins' || c[0] === 'dept' ? 'l' : ''}">${['code', 'pts'].includes(c[0]) ? '<b>' + esc(r[c[0]]) + '</b>' : esc(r[c[0]])}</td>`).join('') + '</tr>').join('') + '</tbody></table>'; }).join('') +
     '<div class="sigs"><div>Convener, ECC</div><div>Principal</div></div>');
 }
-function chXlsx() {
+async function chXlsx() {
   if (!CH || !window.XLSX) return;
+  const cols = await pickColumns('champ', CH_COLS, 'Columns for the Excel file'); if (!cols) return;
   const wb = XLSX.utils.book_new();
   GRPS.forEach(g => { const { rows } = chTable(g);
-    const ws = XLSX.utils.aoa_to_sheet([['Rank', 'Code', '1st', '2nd', '3rd', 'Points', 'Placings']].concat(rows.map(r => [r.pts ? r.rank : '', r.code, r.m[0], r.m[1], r.m[2], r.pts, r.wins.join(', ')])));
-    ws['!cols'] = [6, 8, 6, 6, 6, 8, 70].map(w => ({ wch: w }));
+    const ws = XLSX.utils.aoa_to_sheet([cols.map(c => c[1])].concat(rows.map(chRow).map(r => cols.map(c => r[c[0]]))));
+    ws['!cols'] = cols.map(c => ({ wch: c[0] === 'wins' ? 70 : c[0] === 'dept' ? 30 : 9 }));
     XLSX.utils.book_append_sheet(wb, ws, 'Group ' + g); });
   XLSX.writeFile(wb, 'Culfest_Championship.xlsx');
 }
@@ -1229,6 +1238,19 @@ const RP_TYPES = {
   results: { t: '🏆 Results', d: 'Rank and average of every team', level: 'reg', perEvent: true, team: true, only: r => r.avg !== '',
     cols: [['group', 'Group'], ['rank', 'Rank'], ['perf', 'Perf. No.'], ['code', 'Code'], ['avg', 'Total (Avg)']], sort: ['event', 'group', 'rankN'] }
 };
+const RP_POOL_REG = [['event', 'Event'], ['category', 'Category'], ['group', 'Group'], ['code', 'Code'], ['department', 'Department'], ['perf', 'Perf. No.'],
+  ['name', 'Student Name'], ['roll', 'Roll No'], ['ticket', 'Ticket'], ['phone', 'Phone'], ['email', 'Email'], ['events', 'All events of the student'],
+  ['checkin', 'Checked in?'], ['scannedBy', 'Done by'], ['venue', 'Where'], ['scanTime', 'Time']];
+const RP_POOL_TEAM = [['event', 'Event'], ['category', 'Category'], ['group', 'Group'], ['rank', 'Rank'], ['perf', 'Perf. No.'], ['code', 'Code'], ['department', 'Department'], ['avg', 'Total (Avg)']];
+const RP_POOL_STU = [['group', 'Group'], ['code', 'Code'], ['department', 'Department'], ['name', 'Student Name'], ['roll', 'Roll No'], ['ticket', 'Ticket'], ['phone', 'Phone'], ['email', 'Email'], ['events', 'Events']];
+/* every column this report can have; the report's usual ones are ticked */
+function rpPool(t) {
+  const T = RP_TYPES[RPTYPE];
+  if (T.summary) return t.head.map(h => [h[0], h[1], true]);
+  const pool = T.team ? RP_POOL_TEAM : T.level === 'stu' ? RP_POOL_STU : RP_POOL_REG, on = t.head.map(h => h[0]);
+  return on.map(k => pool.find(x => x[0] === k) || t.head.find(x => x[0] === k)).filter(Boolean).map(x => [x[0], x[1], true])
+    .concat(pool.filter(x => !on.includes(x[0])).map(x => [x[0], x[1], false]));
+}
 function rpInit() {
   if (!rpInit.done) {
     $('rpTypes').innerHTML = Object.entries(RP_TYPES).map(([k, x]) => `<button type="button" data-k="${k}" class="${k === RPTYPE ? 'on' : ''}">${esc(x.t)}<small>${esc(x.d)}</small></button>`).join('');
@@ -1315,30 +1337,31 @@ function rpRender() {
   $('rpBody').innerHTML = t.rows.slice(0, 1500).map(r => `<tr class="${r._t ? 'sub' : ''}">` + t.head.map(h => `<td>${rpCell(h[0], r[h[0]])}</td>`).join('') + '</tr>').join('')
     || `<tr><td colspan="${t.head.length}" class="muted">Nothing to show for this choice.</td></tr>`;
 }
-function rpXlsx() {
+async function rpXlsx() {
   if (!RP || !window.XLSX) { alert('Not ready yet, try again in a moment.'); return; }
-  const t = rpTable(), wb = XLSX.utils.book_new(), hdr = t.head.filter(h => !(t.byEvent && h[0] === 'event'));
-  const add = (name, rows, cols) => { const ws = XLSX.utils.aoa_to_sheet([cols.map(h => h[1])].concat(rows.map(r => cols.map(h => r[h[0]] ?? ''))));
-    ws['!cols'] = cols.map(h => ({ wch: Math.min(40, Math.max(h[1].length + 2, ...rows.slice(0, 200).map(r => String(r[h[0]] ?? '').length + 1))) }));
+  const t = rpTable(), cols = await pickColumns('rep-' + RPTYPE, rpPool(t), 'Columns for the Excel file'); if (!cols) return;
+  const wb = XLSX.utils.book_new(), split = t.byEvent && t.rows.length, hdr = split ? cols.filter(h => h[0] !== 'event') : cols;
+  const add = (name, rows, cs) => { const ws = XLSX.utils.aoa_to_sheet([cs.map(h => h[1])].concat(rows.map(r => cs.map(h => r[h[0]] ?? ''))));
+    ws['!cols'] = cs.map(h => ({ wch: Math.min(40, Math.max(h[1].length + 2, ...rows.slice(0, 200).map(r => String(r[h[0]] ?? '').length + 1))) }));
     XLSX.utils.book_append_sheet(wb, ws, name); };
-  if (t.byEvent && t.rows.length) {   // all events: one sheet per event
+  if (split) {   // all events: one sheet per event
     const by = {}, used = new Set(); t.rows.forEach(r => (by[r.event] = by[r.event] || []).push(r));
-    Object.keys(by).sort(rpCmp).forEach(ev => { let n = ev.replace(/[\[\]:*?\/\\]/g, '').slice(0, 28), b = n, i = 2; while (used.has(n)) n = b.slice(0, 25) + ' ' + i++; used.add(n); add(n, by[ev], hdr); });
-  } else add('Report', t.rows, t.head);
+    Object.keys(by).sort(rpCmp).forEach(ev => { let n = ev.replace(/[\[\]:*?\/\\]/g, '').slice(0, 28), b = n, i = 2; while (used.has(n)) n = b.slice(0, 25) + ' ' + i++; used.add(n); add(n, by[ev], hdr.length ? hdr : cols); });
+  } else add('Report', t.rows, cols);
   XLSX.writeFile(wb, 'Culfest_' + safeName(rpTitle()).slice(0, 80) + '.xlsx');
 }
-function rpPrint() {
+async function rpPrint() {
   if (!RP) return;
-  const t = rpTable();
-  const table = (rows, cols) => '<table><thead><tr>' + cols.map(h => `<th>${esc(h[1])}</th>`).join('') + '</tr></thead><tbody>' +
-    rows.map(r => `<tr${r._t ? ' style="font-weight:bold"' : ''}>` + cols.map(h => `<td class="${['name', 'event', 'events'].includes(h[0]) ? 'l' : ''}">${esc(r[h[0]] ?? '')}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  const t = rpTable(), cols = await pickColumns('rep-' + RPTYPE, rpPool(t), 'Columns to print'); if (!cols) return;
+  const table = (rows, cs) => '<table><thead><tr>' + cs.map(h => `<th>${esc(h[1])}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => `<tr${r._t ? ' style="font-weight:bold"' : ''}>` + cs.map(h => `<td class="${['name', 'event', 'events', 'department'].includes(h[0]) ? 'l' : ''}">${esc(r[h[0]] ?? '')}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
   const stamp = `<span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`;
-  let html = (t.head.length > 6 ? '<style>@page { size: A4 landscape; }</style>' : '');
-  if (t.byEvent && t.rows.length) {   // one block per event, each on its own page
+  let html = cols.length > 6 ? '<style>@page { size: A4 landscape; }</style>' : '';
+  if (t.byEvent && t.rows.length) {   // one page per event
     const by = {}; t.rows.forEach(r => (by[r.event] = by[r.event] || []).push(r));
-    const cols = t.head.filter(h => h[0] !== 'event');
-    html += Object.keys(by).sort(rpCmp).map(ev => `<div class="pg">${head((RP_TYPES[RPTYPE].t.replace(/^\S+\s/, '') + ' – ' + ev + ($('rpGrp').value ? ' – Group ' + $('rpGrp').value : '') + ($('rpCode').value ? ' – ' + $('rpCode').value : '')).toUpperCase(), `<span>${by[ev].length} row(s)</span>${stamp}`)}${table(by[ev], cols)}</div>`).join('');
-  } else html += head(rpTitle().toUpperCase(), `<span>${t.rows.filter(r => !r._t).length} row(s)</span>${stamp}`) + table(t.rows, t.head);
+    const cs = cols.filter(h => h[0] !== 'event');
+    html += Object.keys(by).sort(rpCmp).map(ev => `<div class="pg">${head((RP_TYPES[RPTYPE].t.replace(/^\S+\s/, '') + ' – ' + ev + ($('rpGrp').value ? ' – Group ' + $('rpGrp').value : '') + ($('rpCode').value ? ' – ' + $('rpCode').value : '')).toUpperCase(), `<span>${by[ev].length} row(s)</span>${stamp}`)}${table(by[ev], cs.length ? cs : cols)}</div>`).join('');
+  } else html += head(rpTitle().toUpperCase(), `<span>${t.rows.filter(r => !r._t).length} row(s)</span>${stamp}`) + table(t.rows, cols);
   printHtml(html);
 }
 
