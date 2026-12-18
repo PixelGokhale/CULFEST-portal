@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="robots" content="noindex">
-<title>Admin</title>
+<title>Desk Manager</title>
 <script src="config.js"></script>
 <script src="colpick.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -204,9 +204,9 @@
 
 <div id="login">
   <img id="loginLogo" alt="" hidden style="max-height:80px;max-width:200px;display:block;margin:0 auto 14px">
-  <h1><span class="fest-name"></span> Admin</h1>
+  <h1><span class="fest-name"></span> Desk Manager</h1>
   <p>Scan entry passes and see live registrations.</p>
-  <label for="pin">Admin PIN</label>
+  <label for="pin">Desk Manager PIN</label>
   <input id="pin" type="password" inputmode="numeric" placeholder="••••••">
   <label for="gate">Your name</label>
   <input id="gate" placeholder="e.g. Rohan" autocomplete="name">
@@ -224,7 +224,7 @@
 
 <div id="app" class="wrap">
   <header>
-    <h1><img id="hdrLogo" alt="" hidden><span><span class="fest-name"></span> Admin <small id="who"></small><small id="sync" class="sync"></small> <small id="gateChip" class="sync"></small></span></h1>
+    <h1><img id="hdrLogo" alt="" hidden><span><span class="fest-name"></span> Desk Manager <small id="who"></small><small id="sync" class="sync"></small> <small id="gateChip" class="sync"></small></span></h1>
     <div class="tabs">
       <button id="t-sheet" class="active" onclick="showTab('sheet')">📋 Sheet</button>
       <button id="t-scan" onclick="showTab('scan')">📷 Quick scan</button>
@@ -333,7 +333,7 @@ const F = window.FEST;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-document.title = F.NAME + ' – Scanner';
+document.title = F.NAME + ' – Desk Manager';
 document.querySelectorAll('.fest-name').forEach(el => el.textContent = F.NAME);
 const AC = F.COLORS || {}, rs = document.documentElement.style;
 if (AC.background) rs.setProperty('--bg', AC.background);
@@ -563,7 +563,7 @@ function renderSheet(force) {
     : '<p class="muted">No one from this group has registered for this event.</p>') +
     (empty.length && list.length ? `<p class="muted" style="font-size:13px;margin:4px 2px 14px">No registrations from: ${empty.map(esc).join(', ')}</p>` : '') +
     // performance numbers, below the list
-    (list.length ? `<div class="perfcard"><h4>🎤 Performance numbers</h4><p class="muted" style="font-size:13px;margin:0 0 10px">Type each team's number. It saves by itself and shows up on the anchor screen, the judges portal and the main portal.</p>
+    (list.length ? `<div class="perfcard"><h4>🎤 Performance numbers</h4><p class="muted" style="font-size:13px;margin:0 0 10px">Type each team's number. It saves by itself and shows up on the anchor screen, the judges portal and the Admin page.</p>
       <div class="perfgrid">${teams.filter(t => t.members.length).map(t => { const n = t.members.length, c = t.members.filter(r => memberState(r).s === 'came').length;
         const size = rule ? (n < rule.min ? ` · <span class="bad">needs ${rule.min}</span>` : n > rule.max ? ` · <span class="bad">max ${rule.max}</span>` : '') : '';
         return `<div class="perfrow"><span class="tcode">${esc(t.div.code)}</span><span class="pinfo">${c}/${n} came${size}</span>
