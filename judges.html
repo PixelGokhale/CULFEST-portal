@@ -102,13 +102,18 @@
       <div><label for="n3">Judge 3</label><input id="n3" maxlength="60" placeholder="Name of judge 3"></div>
     </div>
     <div id="nNote"></div>
-    <div class="acts"><button class="ghost" id="nSave" type="button">Save names</button><button class="ghost" id="jBlank" type="button">🖨 Print judges' mark sheets</button><span id="nMsg"></span></div>
+    <div class="acts"><button class="ghost" id="nSave" type="button">Save names</button><span id="nMsg"></span></div>
+    <div class="acts" style="border-top:1px dashed var(--line);padding-top:12px">
+      <button class="ghost" id="jEmpty" type="button">🖨 Print empty marks sheet (3 judges)</button>
+      <button class="ghost" id="jBlank" type="button">🖨 Print one sheet per judge</button>
+    </div>
   </div>
 
   <div class="card">
     <h3>Marks</h3>
     <div class="tablewrap"><table><thead><tr><th>Performance No.</th><th>Code</th><th id="h1">Judge 1</th><th id="h2">Judge 2</th><th id="h3">Judge 3</th><th>Total (Avg)</th></tr></thead><tbody id="jBody"></tbody></table></div>
-    <div class="acts"><button class="gold" id="jSave" type="button">💾 Save marks</button><span id="jSaved"></span></div>
+    <div class="acts"><button class="gold" id="jSave" type="button">💾 Save marks</button><span id="jSaved"></span>
+      <button class="ghost" id="jReset" type="button" style="margin-left:auto;border-color:#9b1c1c;color:#9b1c1c">↺ Reset this event's marks</button></div>
   </div>
 
   <div class="card" id="jResCard" hidden>
@@ -145,7 +150,7 @@ async function login(pin) {
   PIN = pin; $('loginErr').textContent = 'Checking…';
   try {
     const r = await api({ action: 'whoami' });
-    if (!(r.version >= 17)) { $('loginErr').textContent = 'The Google Apps Script is an old version: deploy a New version.'; return; }
+    if (!(r.version >= 22)) { $('loginErr').textContent = 'The Google Apps Script is an old version: deploy a New version.'; return; }
     try { sessionStorage.setItem('judgePin', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block'; setup(); load();
   } catch (e) { $('loginErr').textContent = e.message; if (EMBED) { $('login').style.display = 'block'; } }
@@ -165,7 +170,7 @@ function setup() {
   try { const s = JSON.parse(sessionStorage.getItem('judgeSel') || '{}'); if (s.cat) { $('jCat').value = s.cat; fillEv(); $('jEv').value = s.ev; $('jGrp').value = s.g; } else fillEv(); } catch (_) { fillEv(); }
   const sw = fn => () => { if (JDIRTY && !confirm('Some marks are not saved. Throw them away?')) return; JDIRTY = false; fn && fn(); load(); };
   $('jCat').onchange = sw(fillEv); $('jEv').onchange = sw(); $('jGrp').onchange = sw(); $('jLoad').onclick = sw();
-  $('jSave').onclick = save; $('nSave').onclick = saveNames; $('jPrint').onclick = printResults; $('jXlsx').onclick = xlsx; $('jBlank').onclick = printBlank;
+  $('jSave').onclick = save; $('nSave').onclick = saveNames; $('jPrint').onclick = printResults; $('jXlsx').onclick = xlsx; $('jBlank').onclick = printBlank; $('jEmpty').onclick = printEmpty; $('jReset').onclick = resetMarks;
   [1, 2, 3].forEach(i => $('n' + i).oninput = () => { headers(); $('nMsg').innerHTML = '<span class="bad">Names not saved yet</span>'; });
   $('jBody').addEventListener('input', e => { if (!e.target.dataset.j) return; JDIRTY = true; $('jSaved').innerHTML = '<span class="bad">Not saved yet</span>'; avgRow(e.target.closest('tr')); });
   window.addEventListener('beforeunload', e => { if (JDIRTY) { e.preventDefault(); e.returnValue = ''; } });
@@ -263,6 +268,27 @@ function printBlank() {
     <table><thead><tr><th style="width:18%">Performance No.</th><th style="width:16%">Code</th><th style="width:20%">Marks</th><th>Remarks</th></tr></thead><tbody>
     ${rows.map(x => `<tr style="height:40px"><td><b>${esc(x.perf || (x.res || {}).perf || '')}</b></td><td><b>${esc(x.code)}</b></td><td></td><td></td></tr>`).join('')}</tbody></table></div>`;
   printHtml(page(1) + page(2) + page(3));
+}
+/* the same layout as the printed results, with empty boxes for the 3 judges to fill in */
+function printEmpty() {
+  const t = teams(), rows = t.length ? t : DIV.filter(d => d.group === G()).map(d => ({ code: d.code, perf: '' }));
+  printHtml(head('MARKS SHEET – ' + EV().toUpperCase() + ' – GROUP ' + G(),
+      `<span>Category: <b>${esc(catOf(EV()))}</b></span><span>Date: ________________</span>`) +
+    `<table><thead><tr><th style="width:15%">Performance No.</th><th style="width:12%">Code</th>${thJ(1)}${thJ(2)}${thJ(3)}<th style="width:14%">Total (Avg)</th></tr></thead><tbody>` +
+    rows.map(x => `<tr style="height:44px"><td><b>${esc(x.perf || (x.res || {}).perf || '')}</b></td><td><b>${esc(x.code)}</b></td><td></td><td></td><td></td><td></td></tr>`).join('') +
+    '</tbody></table>');
+}
+async function resetMarks() {
+  const ev = EV(), g = G();
+  if (!JRES.length && !names().some(Boolean)) { alert('There are no saved marks for ' + ev + ' · Group ' + g + '.'); return; }
+  const typed = prompt(`This deletes ALL saved marks of ${ev} · Group ${g} (${JRES.length} team row(s)). It cannot be undone.\n\nType RESET to confirm:`);
+  if (!typed || typed.trim().toUpperCase() !== 'RESET') return;
+  const alsoNames = confirm("Also clear the judges' names for this event and group?\n\nOK = clear names too · Cancel = keep the names");
+  try {
+    const r = await api({ action: 'resetResults', event: ev, group: g, names: alsoNames, gate: EMBED ? 'Main portal' : 'Judges portal' });
+    JDIRTY = false; await load();
+    $('jSaved').innerHTML = `<span class="ok">✔ Reset: ${r.cleared} team row(s) cleared${alsoNames ? ", judges' names cleared" : ''}.</span>`;
+  } catch (e) { alert(e.message); }
 }
 function xlsx() {
   if (!window.XLSX) { alert('The Excel maker did not load. Check the internet and refresh.'); return; }
