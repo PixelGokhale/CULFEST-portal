@@ -74,8 +74,8 @@
 <div id="login">
   <h1>🎤 Anchor</h1>
   <p>Live performance order for the stage</p>
-  <label for="pin">PIN</label>
-  <input id="pin" type="password" inputmode="numeric" placeholder="••••••">
+  <label for="pin">Anchor PIN</label>
+  <input id="pin" type="password" inputmode="numeric" placeholder="Anchor PIN">
   <label for="cat">Category</label>
   <select id="cat"></select>
   <label for="ev">Event</label>
@@ -182,7 +182,7 @@ function render(first) {
   });
   const numd = teams.filter(t => t.no).sort((a, b) => (parseFloat(a.no) || 1e9) - (parseFloat(b.no) || 1e9) || String(a.no).localeCompare(String(b.no)));
   const rest = teams.filter(t => !t.no && t.reg);
-  // two teams with the same number should never happen (the admin page blocks it) but show it if it does
+  // two teams with the same number should never happen (the Desk Manager page blocks it) but show it if it does
   const seen = {}, dups = []; numd.forEach(t => { const k = String(t.no).toUpperCase(); if (seen[k]) dups.push(k); seen[k] = 1; });
   $('dupWarn').innerHTML = dups.length ? `<div class="warn">⚠ Perf. No. ${esc(dups.join(', '))} is given to two teams. Ask the registration desk to fix it.</div>` : '';
   const next = numd.find(t => !done.has(t.d.code));
