@@ -293,7 +293,7 @@
       <div class="sh-head">
         <div><div class="sh-title">Registration sheet · <span id="shEvent"></span> · <span class="gbadge" id="shGroup"></span></div>
           <div class="sh-sub" id="shSub"></div></div>
-        <div class="tools"><button class="small ghost" onclick="loadList()">↻ Refresh</button></div>
+        <div class="tools"><button class="small ghost" onclick="printCheckin()">🖨 Print</button><button class="small ghost" onclick="loadList()">↻ Refresh</button></div>
       </div>
       <div class="sh-stats" id="shStats"></div>
       <div class="absbar" style="display:none"><b id="absInfo2"></b>
@@ -675,6 +675,25 @@ function printSheet() {
   html += `</tbody></table><div class="note">Note: Make sure all the participants are present when you register for the event.</div>
     <div style="font-size:11px;margin-top:6px">Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))} by ${esc(GATE)} · ${esc(F2.ORGANISER || '')}</div>`;
   $('printArea').innerHTML = html;
+  window.print();
+}
+/* Check-in list: Code · Perf. No. · Student Name · Roll No · Checked in? · Done by · Where · Time */
+function printCheckin() {
+  if (!GROUP || !EVENT) return;
+  const list = [];
+  sheetTeams().forEach(t => t.members.forEach(r => {
+    const e = r.events.find(x => sameEvent(x.event, EVENT, CAT)) || {}, s = memberState(r), sc = (e.scanned || [])[0] || {};
+    list.push({ code: t.div.code, perf: PERF[perfKey(t.div.code)] || '', name: r.name, roll: r.roll || '',
+      st: s.s === 'came' ? '✓ Checked in' : s.s === 'abs' ? "✗ Didn't come" : 'Not yet', by: sc.by || '', where: sc.venue || '', time: sc.time || '' });
+  }));
+  list.sort((a, b) => (parseFloat(a.perf) || 1e9) - (parseFloat(b.perf) || 1e9) || a.code.localeCompare(b.code) || a.name.localeCompare(b.name));
+  const F2 = window.FEST, came = list.filter(x => x.st.startsWith('✓')).length, abs = list.filter(x => x.st.startsWith('✗')).length;
+  $('printArea').innerHTML = `<style>@page { size: A4 landscape; }</style><h2>${esc(F2.COLLEGE_NAME || '')}</h2><h2 style="font-size:14px;margin-top:3px">${esc(F2.NAME || '')} – ${esc(F2.SUBTITLE || '')}</h2>
+    <h3>CHECK-IN LIST – ${esc(EVENT).toUpperCase()} – GROUP ${esc(GROUP)}</h3>
+    <div class="pm"><span>${esc(CAT)}${VENUE ? ' · ' + esc(VENUE) : ''}</span><span>${list.length} registered · ${came} checked in · ${abs} didn't come · ${list.length - came - abs} not yet</span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))} by ${esc(GATE)}</span></div>
+    <table><thead><tr><th>Code</th><th>Perf. No.</th><th>Student Name</th><th>Roll No</th><th>Checked in?</th><th>Done by</th><th>Where</th><th>Time</th></tr></thead><tbody>` +
+    (list.map(x => `<tr><td><b>${esc(x.code)}</b></td><td>${esc(x.perf)}</td><td>${esc(x.name)}</td><td>${esc(x.roll)}</td><td>${esc(x.st)}</td><td>${esc(x.by)}</td><td>${esc(x.where)}</td><td>${esc(x.time)}</td></tr>`).join('')
+      || '<tr><td colspan="8">No registrations for this event and group.</td></tr>') + '</tbody></table>';
   window.print();
 }
 function sheetCsv() {
