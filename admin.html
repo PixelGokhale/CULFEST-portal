@@ -154,6 +154,12 @@
   @media (max-width: 560px) { .mem th.hm, .mem td.hm { display: none; } }
 
   .team-h { cursor: pointer; user-select: none; }
+  .perfcard { border: 2px solid var(--maroon); border-radius: 14px; padding: 14px; background: #fffaf1; margin-top: 6px; }
+  .perfcard h4 { margin: 0 0 4px; font: 800 17px Cinzel, serif; color: var(--maroon); }
+  .perfgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+  .perfrow { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .perfrow .pinfo { flex: 1; font-size: 12px; color: var(--muted); }
+  .perfrow .perfbox input { width: 70px; }
   .team-h .chev { color: var(--maroon); font-size: 14px; transition: transform .15s; }
   .team.open .team-h .chev { transform: rotate(90deg); }
   .team.open .team-h { border-bottom: 1px solid var(--line); }
@@ -300,7 +306,7 @@
       <div class="absbar" style="display:none"><b id="absInfo2"></b>
         <button class="small" id="absBtn2" onclick="markAbsent()" disabled>✗ Mark selected as didn't come</button></div>
       <div id="shBody"></div>
-      <div class="hint">Tap a <b>team code</b> to see its participants. Press <b>📷 Scan QR</b> in the Signature column and scan that student's pass: it turns into <b>✓ Done entry</b>. If someone is missing press <b>✗ Didn't come</b>. Type the <b>Perf. No.</b> for each team; it saves by itself.</div>
+      <div class="hint">Everyone registered is listed by team code. Press <b>📷 Scan QR</b> in the Signature column and scan that student's pass: it turns into <b>✓ Done entry</b>. If someone is missing press <b>✗ Didn't come</b>. Type the <b>Perf. No.</b> for each team; it saves by itself.</div>
     </div>
   </div>
 </div>
@@ -539,25 +545,35 @@ function renderSheet(force) {
   $('shSub').textContent = [CAT, windowText(), VENUE].filter(Boolean).join(' · ');
   let reg = 0, came = 0, abs = 0, reported = 0;
   teams.forEach(t => { const st = t.members.map(memberState); reg += st.length; const c = st.filter(x => x.s === 'came').length; came += c; abs += st.filter(x => x.s === 'abs').length; if (c) reported++; });
-  $('shStats').innerHTML = `<div><b>${reported}/${teams.length}</b><span>Teams reported</span></div><div><b>${reg}</b><span>Registered</span></div>
+  $('shStats').innerHTML = `<div><b>${reported}/${teams.filter(t => t.members.length).length}</b><span>Teams reported</span></div><div><b>${reg}</b><span>Registered</span></div>
     <div><b style="color:#1d6b34">${came}</b><span>Done entry</span></div><div><b style="color:#9b1c1c">${abs}</b><span>Didn't come</span></div><div><b>${reg - came - abs}</b><span>Not yet</span></div>`;
-  $('shBody').innerHTML = teams.map(t => {
-    const st = t.members.map(memberState), c = st.filter(x => x.s === 'came').length, a2 = st.filter(x => x.s === 'abs').length, n = t.members.length, open = OPEN.has(t.div.code);
-    const size = rule && n ? (n < rule.min ? `<span class="sizepill bad">needs ${rule.min}</span>` : n > rule.max ? `<span class="sizepill bad">max ${rule.max}</span>` : '') : '';
-    return `<div class="team ${n ? '' : 'empty'} ${open ? 'open' : ''}">
-      <div class="team-h" data-team="${esc(t.div.code)}"><span class="chev">▶</span><span class="tcode">${esc(t.div.code)}</span><span class="tn"></span>
-        <span class="tcount">${n ? `<span class="st-came">${c}</span> / ${n} done${a2 ? ` · <span class="st-abs">${a2} didn't come</span>` : ''}` : 'No registrations'}</span> ${size}
-        <label class="perfbox">Perf. No. <input class="perf" data-code="${esc(t.div.code)}" data-dept="${esc(t.div.name)}" inputmode="numeric" maxlength="6" value="${esc(PERF[perfKey(t.div.code)] || '')}"><span class="ok" data-saved="${esc(t.div.code)}"></span></label></div>
-      ${open ? (n ? `<table class="mem"><thead><tr><th>Name</th><th>Contact No.</th><th class="hm">Roll No.</th><th style="text-align:right">Signature</th></tr></thead><tbody>
-        ${t.members.map((r, i) => { const s = st[i];
-          return `<tr><td><b>${esc(r.name)}</b><br><small>${esc(r.ticket)}</small></td><td>${esc(r.phone || '')}</td><td class="hm">${esc(r.roll || '–')}</td>
-            <td class="sig">${s.s === 'came' ? `<span class="done">✓ Done entry</span><br><small>${esc(s.note)}</small> <button class="small ghost" onclick="undo('${esc(r.email)}')">Undo</button>`
-              : s.s === 'abs' ? `<span class="nocome">✗ Didn't come</span> <button class="small ghost" onclick="unAbsent('${esc(r.email)}')">Undo</button>`
-              : `<button class="small btn-scan" onclick="openQr('${esc(r.email)}')">📷 Scan QR</button><button class="small btn-no" onclick="noShow('${esc(r.email)}')">✗ Didn't come</button>`}</td></tr>`; }).join('')}
-        </tbody></table>${st.some(x => x.s === 'pen') && c ? `<div class="team-acts"><button class="small btn-no" onclick="noShowTeam('${esc(t.div.code)}')">✗ Mark everyone not scanned as didn't come</button></div>` : ''}`
-        : '<div class="team-acts" style="justify-content:flex-start;color:var(--muted)">No one from this department registered for this event.</div>') : ''}
-    </div>`;
-  }).join('');
+  // one list of everyone, sorted by department code, then name
+  const list = [];
+  teams.forEach(t => t.members.forEach(r => list.push({ t, r, s: memberState(r) })));
+  const empty = teams.filter(t => !t.members.length).map(t => t.div.code);
+  const pending = list.filter(x => x.s.s === 'pen').length;
+  $('shBody').innerHTML = (list.length ? `<div class="team"><table class="mem"><thead><tr><th>Code</th><th>Name</th><th class="hm">Roll No.</th><th class="hm">Contact No.</th><th style="text-align:right">Signature</th></tr></thead><tbody>
+      ${list.map((x, i) => { const r = x.r, s = x.s, first = i === 0 || list[i - 1].t !== x.t;
+        return `<tr${first && i ? ' style="border-top:2px solid var(--maroon)"' : ''}><td><span class="tcode" style="font-size:14px">${esc(x.t.div.code)}</span></td>
+          <td><b>${esc(r.name)}</b><br><small>${esc(r.ticket)}</small></td><td class="hm">${esc(r.roll || '–')}</td><td class="hm">${esc(r.phone || '')}</td>
+          <td class="sig">${s.s === 'came' ? `<span class="done">✓ Done entry</span><br><small>${esc(s.note)}</small> <button class="small ghost" onclick="undo('${esc(r.email)}')">Undo</button>`
+            : s.s === 'abs' ? `<span class="nocome">✗ Didn't come</span> <button class="small ghost" onclick="unAbsent('${esc(r.email)}')">Undo</button>`
+            : `<button class="small btn-scan" onclick="openQr('${esc(r.email)}')">📷 Scan QR</button><button class="small btn-no" onclick="noShow('${esc(r.email)}')">✗ Didn't come</button>`}</td></tr>`; }).join('')}
+      </tbody></table>${pending && came ? `<div class="team-acts"><button class="small btn-no" onclick="noShowAll()">✗ Mark all ${pending} not scanned as didn't come</button></div>` : ''}</div>`
+    : '<p class="muted">No one from this group has registered for this event.</p>') +
+    (empty.length && list.length ? `<p class="muted" style="font-size:13px;margin:4px 2px 14px">No registrations from: ${empty.map(esc).join(', ')}</p>` : '') +
+    // performance numbers, below the list
+    (list.length ? `<div class="perfcard"><h4>🎤 Performance numbers</h4><p class="muted" style="font-size:13px;margin:0 0 10px">Type each team's number. It saves by itself and shows up on the anchor screen, the judges portal and the main portal.</p>
+      <div class="perfgrid">${teams.filter(t => t.members.length).map(t => { const n = t.members.length, c = t.members.filter(r => memberState(r).s === 'came').length;
+        const size = rule ? (n < rule.min ? ` · <span class="bad">needs ${rule.min}</span>` : n > rule.max ? ` · <span class="bad">max ${rule.max}</span>` : '') : '';
+        return `<div class="perfrow"><span class="tcode">${esc(t.div.code)}</span><span class="pinfo">${c}/${n} came${size}</span>
+          <label class="perfbox">Perf. No. <input class="perf" data-code="${esc(t.div.code)}" data-dept="${esc(t.div.name)}" inputmode="numeric" maxlength="6" value="${esc(PERF[perfKey(t.div.code)] || '')}"><span class="ok" data-saved="${esc(t.div.code)}"></span></label></div>`; }).join('')}</div></div>` : '');
+}
+async function noShowAll() {
+  const list = []; sheetTeams().forEach(t => t.members.forEach(r => { if (memberState(r).s === 'pen') list.push(r); }));
+  if (!list.length || !confirm(`Mark these ${list.length} student(s) as DIDN'T COME for ${EVENT}?\n\n` + list.map(r => r.name).join('\n'))) return;
+  try { await api({ action: 'absent', pin: PIN, event: EVENT, category: CAT, emails: list.map(r => r.email), gate: GATE }); toast("Marked as didn't come ✓"); await loadList(); }
+  catch (err) { alert(err.message); }
 }
 $('shBody').addEventListener('click', e => {
   if (e.target.closest('.perfbox')) return;
