@@ -57,6 +57,17 @@
   .linkrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; font-size: 14px; }
   .linkrow code { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; word-break: break-all; flex: 1; min-width: 200px; }
   .es-t td, .es-t th { white-space: nowrap; font-size: 13px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .presets button { background: #fff; color: var(--maroon); border: 1.5px solid var(--line); padding: 8px 12px; font-size: 13px; }
+  .presets button:hover, .presets button.on { background: var(--maroon); color: var(--gold2); border-color: var(--maroon); }
+  .rp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .rp-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--maroon); }
+  .rp-grid select, .rp-grid input { width: 100%; font-weight: 400; }
+  .rp-cols { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+  .rp-cols label { display: flex; gap: 6px; align-items: center; font-size: 13px; cursor: pointer; }
+  .rp-cols input { width: 16px; height: 16px; padding: 0; }
+  .rp-t th { cursor: pointer; user-select: none; } .rp-t th:hover { text-decoration: underline; }
+  .rp-t tr.sub td { background: #fff4e0; font-weight: 700; }
   .lv-t td, .lv-t th { vertical-align: top; } .lv-t td.ev b { color: var(--maroon); } .lv-t td.ev small { color: var(--muted); }
   .lv-t tr.catrow td { background: #f3e6cc; font: 800 14px Cinzel, serif; color: var(--maroon); }
   .lvc { cursor: pointer; border-radius: 10px; padding: 6px 8px; min-width: 190px; } .lvc:hover { background: #fff4e0; }
@@ -207,6 +218,7 @@
     <div class="ng"><span>Start</span><div><button id="t-home" class="active" onclick="tab('home')">🏠 Home</button></div></div>
     <div class="ng"><span>QR passes</span><div><button id="t-list" onclick="tab('list')">Students</button><button id="t-upload" onclick="tab('upload')">Upload sheet</button><button id="t-find" onclick="tab('find')">Find student</button></div></div>
     <div class="ng"><span>Event day</span><div><button id="t-live" onclick="tab('live')">📊 Live overview</button><button id="t-ctrl" onclick="tab('ctrl')">🎛 Event control</button><button id="t-sheets" onclick="tab('sheets')">📋 Event sheets</button><button id="t-judge" onclick="tab('judge')">⚖ Judges portal</button><button id="t-heads" onclick="tab('heads')">👥 Event heads</button><button id="t-champ" onclick="tab('champ')">🏅 Championship</button><button id="t-times" onclick="tab('times')">Scanner times</button><button id="t-groups" onclick="tab('groups')">Group events</button></div></div>
+    <div class="ng"><span>Data</span><div><button id="t-reports" onclick="tab('reports')">📈 Reports</button></div></div>
     <div class="ng"><span>Setup</span><div><button id="t-check" onclick="tab('check')">Check data</button></div></div>
   </nav>
 
@@ -239,6 +251,7 @@
       <div class="tile big" onclick="openHead('Dance')"><div class="ic">💃</div><b>Dance</b><small>Event head view: all Dance events.</small></div>
       <div class="tile big" onclick="openHead('Dramatics')"><div class="ic">🎭</div><b>Drama</b><small>Event head view: all Dramatics events.</small></div>
       <div class="tile big" onclick="openHead('Fine Arts')"><div class="ic">🎨</div><b>Fine Arts</b><small>Event head view: all Fine Arts events.</small></div>
+      <div class="tile big" onclick="tab('reports')"><div class="ic">📈</div><b>Reports</b><small>Any data, any way: event-wise, code-wise, group-wise, check-ins, absentees. Excel or print.</small></div>
       <div class="tile" onclick="tab('live')"><div class="ic">📊</div><b>Live overview</b><small>Every event and group at a glance: attendance, teams reported, scanners, results.</small></div>
       <div class="tile" onclick="tab('ctrl')"><div class="ic">🎛</div><b>Event control</b><small>Run any event's sheet from here: attendance, Perf. No., didn't come, and the anchor's order.</small></div>
       <div class="tile" onclick="tab('champ')"><div class="ic">🏅</div><b>Championship</b><small>Points from all results: overall department ranking for Group A and Group B.</small></div>
@@ -295,6 +308,39 @@
       <div class="toolbar"><button class="ghost" id="chRef" type="button">↻ Refresh</button><button class="gold" id="chPrint" type="button">🖨 Print</button><button class="ghost" id="chXlsx" type="button">⬇ Download Excel</button><span class="muted" id="chInfo"></span></div>
       <div class="ch-grid" id="chOut"></div>
     </div>
+  </div>
+
+  <!-- REPORTS -->
+  <div id="v-reports" hidden>
+    <div class="card">
+      <h3>Reports</h3>
+      <p class="muted" style="margin-top:0">Pick a ready report, or build your own with the filters below. Then download it as Excel or print it.</p>
+      <div class="presets" id="rpPresets"></div>
+    </div>
+    <div class="card">
+      <div class="rp-grid">
+        <label>Show<select id="rpLevel"><option value="reg">Registrations (one row per student per event)</option><option value="stu">Students (one row per student)</option></select></label>
+        <label>Mode<select id="rpMode"><option value="detail">Full list</option><option value="summary">Summary (counts)</option></select></label>
+        <label>Category<select id="rpCat"></select></label>
+        <label>Event<select id="rpEv"></select></label>
+        <label>Group<select id="rpGrp"></select></label>
+        <label>Team code<select id="rpCode"></select></label>
+        <label>Status<select id="rpStatus"><option value="">Any status</option><option>Came</option><option>Didn't come</option><option>Not scanned</option><option>No QR yet</option></select></label>
+        <label>Search<input id="rpQ" type="search" placeholder="name, roll no, email, ticket…"></label>
+        <label id="rpGbL">Group by<select id="rpGb1"></select></label>
+        <label id="rpGb2L">then by<select id="rpGb2"></select></label>
+        <label>Sort by<select id="rpSort"></select></label>
+        <label>Excel: one sheet per<select id="rpSplit"><option value="">(single sheet)</option></select></label>
+      </div>
+      <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:var(--maroon)">Columns</summary><div id="rpCols" class="rp-cols"></div></details>
+      <div class="toolbar" style="margin-top:12px">
+        <button class="gold" id="rpXlsx" type="button">⬇ Download Excel</button>
+        <button class="ghost" id="rpPrint" type="button">🖨 Print</button>
+        <button class="ghost" id="rpRef" type="button">↻ Reload data</button>
+        <span id="rpInfo" class="muted" style="font-size:13px"></span>
+      </div>
+    </div>
+    <div class="card"><h3 id="rpTitle">Preview</h3><div class="tablewrap" style="max-height:70vh"><table class="es-t rp-t"><thead id="rpHead"></thead><tbody id="rpBody"></tbody></table></div><p class="muted" id="rpMore" style="font-size:12px"></p></div>
   </div>
 
   <!-- EVENT SHEETS -->
@@ -445,6 +491,8 @@ let PIN = '', MAX = 3;
 
 async function api(data) {
   let res;
+  // the QR email shows the student's group + team code, so send the divisions with every pass action
+  if (['issue', 'issueAll', 'issueMany', 'setSender', 'check'].includes(data.action) && F.DIVISIONS) data = Object.assign({ divisions: F.DIVISIONS }, data);
   try { res = await fetch(F.API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ pin: PIN }, data)) }); }
   catch (_) { throw new Error('No internet connection, or the API URL in config.js is wrong.'); }
   const j = await res.json();
@@ -457,7 +505,7 @@ $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
   try {
     const c = await api({ action: 'check', events: CFG_EVENTS });
-    if (c.version !== undefined && c.version < 19) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    if (c.version !== undefined && c.version < 21) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
     try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
     applyCheck(c); loadStudents(); loadSender(); tab('home');
@@ -481,10 +529,11 @@ function tab(t) {
   if (t === 'sheets') esInit();
   if (t === 'judge') jInit();
   if (t === 'live') lvInit();
+  if (t === 'reports') rpInit();
   if (t === 'heads') headsInit();
   if (t === 'ctrl') ecInit();
   if (t === 'champ') chInit();
-  ['home', 'list', 'upload', 'find', 'live', 'ctrl', 'sheets', 'judge', 'heads', 'champ', 'groups', 'times', 'check'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
+  ['home', 'list', 'upload', 'find', 'live', 'ctrl', 'sheets', 'judge', 'heads', 'champ', 'groups', 'times', 'check', 'reports'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
   window.scrollTo(0, 0);
 }
 
@@ -1168,6 +1217,174 @@ function chXlsx() {
     ws['!cols'] = [6, 8, 6, 6, 6, 8, 70].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Group ' + g); });
   XLSX.writeFile(wb, 'Culfest_Championship.xlsx');
+}
+
+/* ---------- reports: any data, any way ---------- */
+let RP = null, RPSORT = null;
+const RP_REG = [   // one row per student per event
+  ['event', 'Event'], ['category', 'Category'], ['group', 'Group'], ['code', 'Code'], ['department', 'Department'], ['name', 'Name'], ['ticket', 'Ticket'],
+  ['roll', 'Roll No'], ['phone', 'Phone'], ['email', 'Email'], ['nEvents', 'No. of Events'], ['events', 'Events Registered'], ['status', 'Status'],
+  ['scannedBy', 'Scanned By'], ['venue', 'Scanned At'], ['scanTime', 'Scan Time'], ['perf', 'Perf. No.'], ['rank', 'Rank'], ['avg', 'Total (Avg)'], ['qrSent', 'QR Sent On']];
+const RP_STU = [   // one row per student
+  ['group', 'Group'], ['code', 'Code'], ['department', 'Department'], ['name', 'Name'], ['ticket', 'Ticket'], ['roll', 'Roll No'], ['phone', 'Phone'], ['email', 'Email'],
+  ['nEvents', 'No. of Events'], ['events', 'Events Registered'], ['came', 'Checked in (events)'], ['absent', "Didn't come (events)"], ['status', 'Status'], ['qrSent', 'QR Sent On']];
+const RP_DEF_REG = ['event', 'category', 'group', 'code', 'name', 'roll', 'events', 'status', 'scannedBy', 'venue', 'scanTime'];
+const RP_DEF_STU = ['group', 'code', 'department', 'name', 'ticket', 'roll', 'phone', 'nEvents', 'events', 'came', 'status'];
+const RP_GB = [['', '(none)'], ['event', 'Event'], ['category', 'Category'], ['group', 'Group'], ['code', 'Code'], ['department', 'Department'], ['status', 'Status'], ['nEvents', 'No. of events']];
+const RP_PRESETS = [
+  ['Event-wise registrations', { level: 'reg', mode: 'detail', sort: 'event', split: 'event' }],
+  ['Event-wise count', { level: 'reg', mode: 'summary', gb1: 'event', gb2: 'group' }],
+  ['Check-ins (who came)', { level: 'reg', mode: 'detail', status: 'Came', sort: 'event' }],
+  ["Who didn't come", { level: 'reg', mode: 'detail', status: "Didn't come", sort: 'event' }],
+  ['Not checked in yet', { level: 'reg', mode: 'detail', status: 'Not scanned', sort: 'event' }],
+  ['Group-wise summary', { level: 'reg', mode: 'summary', gb1: 'group', gb2: 'category' }],
+  ['Code-wise summary', { level: 'reg', mode: 'summary', gb1: 'code', gb2: '' }],
+  ['Code × event', { level: 'reg', mode: 'summary', gb1: 'code', gb2: 'event' }],
+  ['Category summary', { level: 'reg', mode: 'summary', gb1: 'category', gb2: 'event' }],
+  ['Department list (students)', { level: 'stu', mode: 'detail', sort: 'code', split: 'code' }],
+  ['Students per code', { level: 'stu', mode: 'summary', gb1: 'code', gb2: '' }],
+  ['Students by no. of events', { level: 'stu', mode: 'summary', gb1: 'nEvents', gb2: '' }],
+  ['QR not sent yet', { level: 'stu', mode: 'detail', status: 'No QR yet', sort: 'name' }],
+  ['Results (all events)', { level: 'reg', mode: 'detail', sort: 'event', cols: ['event', 'group', 'code', 'perf', 'rank', 'avg'], dedupeTeams: true }]
+];
+function rpInit() {
+  if (!rpInit.done) {
+    $('rpPresets').innerHTML = RP_PRESETS.map((x, i) => `<button type="button" data-i="${i}">${esc(x[0])}</button>`).join('');
+    $('rpPresets').onclick = e => { const b = e.target.closest('button'); if (b) rpPreset(+b.dataset.i); };
+    $('rpCat').innerHTML = '<option value="">All categories</option>' + CATLIST.map(c => `<option>${esc(c)}</option>`).join('');
+    $('rpGrp').innerHTML = '<option value="">Both groups</option>' + GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('');
+    $('rpCode').innerHTML = '<option value="">All codes</option>' + DIV.map(d => `<option value="${esc(d.code)}">${esc(d.code)} · ${esc(d.name)}</option>`).join('');
+    $('rpGb1').innerHTML = $('rpGb2').innerHTML = RP_GB.map(x => `<option value="${x[0]}">${x[1]}</option>`).join('');
+    $('rpSplit').innerHTML = '<option value="">(single sheet)</option>' + RP_GB.slice(1).map(x => `<option value="${x[0]}">${x[1]}</option>`).join('');
+    $('rpCat').onchange = () => { rpFillEv(); rpRender(); };
+    $('rpLevel').onchange = () => { rpCols(); rpRender(); };
+    ['rpMode', 'rpEv', 'rpGrp', 'rpCode', 'rpStatus', 'rpGb1', 'rpGb2', 'rpSort'].forEach(id => $(id).onchange = () => { RPSORT = null; rpRender(); });
+    $('rpQ').oninput = rpRender;
+    $('rpXlsx').onclick = rpXlsx; $('rpPrint').onclick = rpPrint; $('rpRef').onclick = rpLoad;
+    $('rpHead').onclick = e => { const th = e.target.closest('th'); if (!th) return; const k = th.dataset.k; RPSORT = RPSORT && RPSORT.k === k ? { k, d: -RPSORT.d } : { k, d: 1 }; rpRender(); };
+    rpFillEv(); rpCols();
+    rpInit.done = true;
+  }
+  rpLoad();
+}
+function rpFillEv() { const c = $('rpCat').value, cur = $('rpEv').value; $('rpEv').innerHTML = '<option value="">All events</option>' + F.EVENTS.filter(e => !c || e.category === c).map(e => `<option ${e.name === cur ? 'selected' : ''}>${esc(e.name)}</option>`).join(''); }
+function rpCols(sel) {
+  const lvl = $('rpLevel').value, cols = lvl === 'reg' ? RP_REG : RP_STU, on = sel || (lvl === 'reg' ? RP_DEF_REG : RP_DEF_STU);
+  $('rpCols').innerHTML = cols.map(c => `<label><input type="checkbox" value="${c[0]}" ${on.includes(c[0]) ? 'checked' : ''}> ${esc(c[1])}</label>`).join('');
+  $('rpCols').querySelectorAll('input').forEach(i => i.onchange = rpRender);
+  $('rpSort').innerHTML = cols.map(c => `<option value="${c[0]}">${esc(c[1])}</option>`).join('');
+}
+function rpPreset(i) {
+  const o = RP_PRESETS[i][1];
+  $('rpPresets').querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i));
+  $('rpLevel').value = o.level; rpCols(o.cols);
+  $('rpMode').value = o.mode; $('rpStatus').value = o.status || ''; $('rpGb1').value = o.gb1 || ''; $('rpGb2').value = o.gb2 || '';
+  $('rpSort').value = o.sort || (o.level === 'reg' ? 'event' : 'name'); $('rpSplit').value = o.split || '';
+  RP && (RP.dedupe = !!o.dedupeTeams); RPSORT = null; rpRender();
+}
+async function rpLoad() {
+  $('rpInfo').textContent = 'Loading all data…';
+  try {
+    const [l, s, o] = await Promise.all([api({ action: 'list' }), api({ action: 'students', fresh: true }), api({ action: 'overview' })]);
+    const pass = {}; l.rows.forEach(r => pass[r.email] = r);
+    const reg = [], stu = [];
+    s.students.forEach(st => {
+      const p = pass[st.email], d = divOf(st.department), base = { group: d ? d.group : '', code: d ? d.code : '', department: st.department, name: st.name,
+        ticket: p ? p.ticket : '', roll: st.roll || (p && p.roll) || '', phone: st.phone, email: st.email, nEvents: st.events.length, events: st.events.join(', '), qrSent: st.sentOn || '' };
+      let came = 0, absent = 0;
+      st.events.forEach(ev => {
+        const e = p && p.events.find(x => nk(x.event) === nk(ev)), sc = e && (e.scanned || [])[0];
+        const status = !p ? 'No QR yet' : e && e.scans ? 'Came' : e && e.absent ? "Didn't come" : 'Not scanned';
+        if (status === 'Came') came++; if (status === "Didn't come") absent++;
+        const res = d && (o.results[nk(ev) + '|' + d.group] || []).find(x => x.code === d.code);
+        reg.push(Object.assign({}, base, { event: ev, category: catOf2(ev), status, scannedBy: sc ? sc.by : '', venue: sc ? sc.venue : '', scanTime: sc ? sc.time : '',
+          perf: d ? (o.perf[nk(ev) + '|' + d.group + '|' + d.code] || '') : '', rank: res ? res.rank : '', avg: res ? res.avg : '' }));
+      });
+      stu.push(Object.assign({}, base, { came, absent, status: !p ? 'No QR yet' : came ? 'Came' : absent ? "Didn't come" : 'Not scanned' }));
+    });
+    RP = { reg, stu, at: Date.now(), dedupe: RP ? RP.dedupe : false };
+    $('rpInfo').textContent = `${stu.length} students · ${reg.length} registrations · loaded ${new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })}`;
+    rpRender();
+  } catch (e) { $('rpInfo').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+}
+const rpNum = v => v !== '' && v != null && isFinite(Number(v));
+function rpCmp(a, b) { if (rpNum(a) && rpNum(b)) return Number(a) - Number(b); return String(a ?? '').localeCompare(String(b ?? ''), 'en', { numeric: true }); }
+function rpFiltered() {
+  if (!RP) return [];
+  const lvl = $('rpLevel').value, c = $('rpCat').value, ev = $('rpEv').value, g = $('rpGrp').value, code = $('rpCode').value, st = $('rpStatus').value, q = $('rpQ').value.trim().toLowerCase();
+  let rows = (lvl === 'reg' ? RP.reg : RP.stu).filter(r =>
+    (lvl !== 'reg' || ((!c || r.category === c) && (!ev || nk(r.event) === nk(ev)))) &&
+    (lvl !== 'stu' || ((!c || r.events.split(', ').some(e => catOf2(e) === c)) && (!ev || r.events.split(', ').some(e => nk(e) === nk(ev))))) &&
+    (!g || r.group === g) && (!code || r.code === code) && (!st || r.status === st) &&
+    (!q || [r.name, r.roll, r.email, r.ticket, r.phone, r.department].join(' ').toLowerCase().includes(q)));
+  if (RP.dedupe && lvl === 'reg') {   // results: one row per team, only teams with a result
+    const seen = new Set(); rows = rows.filter(r => { const k = r.event + '|' + r.group + '|' + r.code; if (seen.has(k) || r.avg === '') return false; seen.add(k); return true; });
+  }
+  return rows;
+}
+function rpTable() {
+  const lvl = $('rpLevel').value, rows = rpFiltered(), mode = $('rpMode').value;
+  if (mode === 'summary') {
+    const g1 = $('rpGb1').value || (lvl === 'reg' ? 'event' : 'code'), g2 = $('rpGb2').value;
+    const label = k => (RP_GB.find(x => x[0] === k) || [k, k])[1], keys = [g1].concat(g2 && g2 !== g1 ? [g2] : []);
+    const agg = {};
+    rows.forEach(r => { const k = keys.map(x => r[x]).join('\u0001'); const a = agg[k] = agg[k] || { vals: keys.map(x => r[x]), n: 0, stu: new Set(), came: 0, abs: 0, not: 0, noqr: 0 };
+      a.n++; a.stu.add(r.email); if (r.status === 'Came') a.came++; else if (r.status === "Didn't come") a.abs++; else if (r.status === 'Not scanned') a.not++; else a.noqr++; });
+    const head = keys.map(k => [k, label(k)]).concat(lvl === 'reg'
+      ? [['n', 'Registrations'], ['stu', 'Students'], ['came', 'Came'], ['abs', "Didn't come"], ['not', 'Not scanned'], ['noqr', 'No QR yet'], ['pct', 'Check-in %']]
+      : [['n', 'Students'], ['came', 'Checked in (any event)'], ['abs', "Didn't come"], ['not', 'Not scanned'], ['noqr', 'No QR yet'], ['pct', 'Check-in %']]);
+    let out = Object.values(agg).map(a => { const o = {}; keys.forEach((k, i) => o[k] = a.vals[i]);
+      return Object.assign(o, { n: a.n, stu: a.stu.size, came: a.came, abs: a.abs, not: a.not, noqr: a.noqr, pct: a.n ? Math.round(a.came / a.n * 100) + '%' : '–' }); });
+    const sk = RPSORT ? RPSORT.k : null;
+    out.sort((x, y) => sk ? rpCmp(x[sk], y[sk]) * RPSORT.d : keys.map(k => rpCmp(x[k], y[k])).find(v => v) || 0);
+    const tot = { [keys[0]]: 'TOTAL' }; ['n', 'came', 'abs', 'not', 'noqr'].forEach(k => tot[k] = out.reduce((s, r) => s + r[k], 0));
+    tot.stu = new Set(rows.map(r => r.email)).size; tot.pct = tot.n ? Math.round(tot.came / tot.n * 100) + '%' : '–'; tot._total = true;
+    return { head, rows: out.concat(out.length ? [tot] : []) };
+  }
+  const cols = [...$('rpCols').querySelectorAll('input:checked')].map(i => i.value), all = lvl === 'reg' ? RP_REG : RP_STU;
+  const head = all.filter(c => cols.includes(c[0]));
+  const sk = RPSORT ? RPSORT.k : $('rpSort').value, d = RPSORT ? RPSORT.d : 1;
+  const tie = ['event', 'group', 'code', 'name'];
+  const out = rows.slice().sort((x, y) => rpCmp(x[sk], y[sk]) * d || tie.map(k => rpCmp(x[k], y[k])).find(v => v) || 0);
+  return { head, rows: out };
+}
+function rpTitle() {
+  const parts = [$('rpEv').value || $('rpCat').value || 'All events', $('rpGrp').value ? 'Group ' + $('rpGrp').value : '', $('rpCode').value, $('rpStatus').value, $('rpQ').value ? '“' + $('rpQ').value + '”' : ''].filter(Boolean);
+  const on = $('rpPresets').querySelector('button.on');
+  return (on ? on.textContent + ' · ' : '') + ($('rpMode').value === 'summary' ? 'Summary · ' : '') + parts.join(' · ');
+}
+function rpRender() {
+  if (!RP) return;
+  const sumMode = $('rpMode').value === 'summary';
+  $('rpGbL').style.display = $('rpGb2L').style.display = sumMode ? '' : 'none';
+  const t = rpTable(), max = 1000;
+  $('rpTitle').textContent = rpTitle() + ` (${t.rows.filter(r => !r._total).length} rows)`;
+  $('rpHead').innerHTML = '<tr>' + t.head.map(h => `<th data-k="${h[0]}">${esc(h[1])}${RPSORT && RPSORT.k === h[0] ? (RPSORT.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+  $('rpBody').innerHTML = t.rows.slice(0, max).map(r => `<tr class="${r._total ? 'sub' : ''}">` + t.head.map(h => {
+    const v = r[h[0]]; return `<td>${h[0] === 'status' && v === 'Came' ? '<span class="ok">Came</span>' : h[0] === 'status' && v === "Didn't come" ? '<span class="bad">Didn\'t come</span>' : esc(v)}</td>`; }).join('') + '</tr>').join('')
+    || `<tr><td colspan="${t.head.length || 1}" class="muted">No data for this choice.</td></tr>`;
+  $('rpMore').textContent = t.rows.length > max ? `Showing the first ${max} rows. Excel and print include all ${t.rows.length}.` : '';
+}
+function rpXlsx() {
+  if (!RP || !window.XLSX) { alert('Data or the Excel maker is not ready yet.'); return; }
+  const t = rpTable(), split = $('rpMode').value === 'detail' ? $('rpSplit').value : '';
+  const wb = XLSX.utils.book_new(), headRow = t.head.map(h => h[1]), toRow = r => t.head.map(h => r[h[0]] == null ? '' : r[h[0]]);
+  const widths = t.head.map(h => ({ wch: Math.min(45, Math.max(h[1].length + 2, ...t.rows.slice(0, 300).map(r => String(r[h[0]] ?? '').length + 1))) }));
+  const add = (name, rows) => { const ws = XLSX.utils.aoa_to_sheet([headRow].concat(rows.map(toRow))); ws['!cols'] = widths; XLSX.utils.book_append_sheet(wb, ws, name); };
+  if (split) {
+    const src = rpFiltered(), groups = {}, used = new Set();
+    t.rows.forEach(r => { const k = String(r[split] ?? '') || '(blank)'; (groups[k] = groups[k] || []).push(r); });
+    Object.keys(groups).sort(rpCmp).forEach(k => { let n = k.replace(/[\[\]:*?\/\\]/g, '').slice(0, 28) || 'Sheet', b = n, i = 2; while (used.has(n)) n = b.slice(0, 25) + ' ' + i++; used.add(n); add(n, groups[k]); });
+  } else add('Report', t.rows);
+  XLSX.writeFile(wb, 'Culfest_' + safeName(rpTitle()).slice(0, 80) + '.xlsx');
+}
+function rpPrint() {
+  if (!RP) return;
+  const t = rpTable();
+  printHtml((t.head.length > 6 ? '<style>@page { size: A4 landscape; }</style>' : '') + head(rpTitle().toUpperCase(),
+      `<span>${t.rows.filter(r => !r._total).length} row(s)</span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
+    '<table><thead><tr>' + t.head.map(h => `<th>${esc(h[1])}</th>`).join('') + '</tr></thead><tbody>' +
+    t.rows.map(r => `<tr${r._total ? ' style="font-weight:bold"' : ''}>` + t.head.map(h => `<td class="${['name', 'events', 'event', 'department'].includes(h[0]) ? 'l' : ''}">${esc(r[h[0]] ?? '')}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
 }
 
 /* ---------- upload the registrations sheet ---------- */
