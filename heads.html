@@ -68,6 +68,7 @@
   .ord .num { width: 32px; height: 32px; border-radius: 50%; background: var(--maroon); color: #f3dfae; display: flex; align-items: center; justify-content: center; font: 800 16px Cinzel, serif; flex: none; }
   .res { width: 100%; border-collapse: collapse; font-size: 13px; } .res td, .res th { padding: 6px; border-bottom: 1px solid #f1e6d2; text-align: center; }
   .res th { font-size: 11px; color: var(--maroon); text-transform: uppercase; }
+  .gch { white-space: nowrap; margin-left: 6px; } .gch b { font-size: 12px; }
 </style>
 </head>
 <body>
@@ -146,11 +147,13 @@ if (EMBED) $('logout').hidden = true;
 setInterval(() => { if ($('app').style.display === 'block' && !document.hidden) load(false); }, 15000);
 setInterval(() => { if (AT) { const s = Math.round((Date.now() - AT) / 1000); $('ago').textContent = 'Live · ' + (s < 3 ? 'just now' : s + ' s ago'); } }, 1000);
 
-function gate(ev) {
-  const s = D.schedule, now = s.now || Date.now(), k = nk(ev), x = s.exempt && s.exempt[k], e = s.events && s.events[k];
+function gate(ev) { return GRPS.map(g => `<span class="gch"><b>${esc(g)}</b> ${gate1(ev, g)}</span>`).join(' '); }
+function gate1(ev, g) {
+  const s = D.schedule, now = s.now || Date.now(), k = nk(ev),
+    x = s.exempt && (s.exempt[k + '|' + g] || s.exempt[k]), e = s.events && (s.events[k + '|' + g] || s.events[k]);
   if (x && now >= x.from && now < x.until) return `<span class="chip b">⭐ exemption till ${fT(x.until)}</span>`;
   if (!e || !e.openAt) return s.noTime === 'closed' ? '<span class="chip r">🔒 closed</span>' : '<span class="chip n">no time set</span>';
-  if (now < e.openAt) return `<span class="chip y">⏳ opens ${fD(e.openAt)} ${fT(e.openAt)}</span>`;
+  if (now < e.openAt) return `<span class="chip y">⏳ ${e.day ? 'Day ' + e.day : fD(e.openAt)} · ${fT(e.openAt)}</span>`;
   if (now > e.closeAt) return '<span class="chip r">🔒 closed</span>';
   return `<span class="chip g2">🟢 open till ${fT(e.closeAt)}</span>`;
 }
