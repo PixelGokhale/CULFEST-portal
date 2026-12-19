@@ -125,6 +125,11 @@
   #grpPick button.on { background: var(--goldgrad) !important; color: #3a1012 !important; border-color: #f0d99a !important; box-shadow: 0 0 0 3px rgba(240,217,154,.35) !important; }
   #grpPick button.on small { color: #5a2a14 !important; }
   #grpPick button.on::before { content: '✓ '; }
+  #slotBox { margin: 4px 0 6px; } #slotBox .sl-h { font-size: 13px; color: rgba(243,223,174,.85); margin: 6px 0; }
+  #slotBox button { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); color: #f3dfae; border: 2px solid rgba(240,217,154,.45); font: 600 14px Poppins, sans-serif; }
+  #slotBox button b { font-family: Cinzel, serif; font-size: 16px; } #slotBox button small { font-size: 12px; opacity: .85; } #slotBox button.on { background: var(--goldgrad); color: #3a1012; border-color: #f0d99a; }
+  #slotBox button.now::after { content: ' · NOW'; font-weight: 800; color: #9be7a5; } #slotBox button.on.now::after { color: #1d6b34; }
+  .grpPick.four { grid-template-columns: 1fr 1fr; }
   .gbadge { display: inline-block; background: var(--maroon); color: #f3dfae; border-radius: 8px; padding: 1px 8px; font-weight: 800; letter-spacing: .04em; }
 
   /* registration sheet */
@@ -216,8 +221,9 @@
   <select id="evFilter"><option value="">Choose a category…</option></select>
   <label for="eventSel">Event</label>
   <select id="eventSel" disabled><option value="">Choose a category first</option></select>
-  <label id="grpLabel">Group</label>
-  <div class="grpPick" id="grpPick"></div>
+  <div id="slotBox" hidden></div>
+  <label id="grpLabel">Who are you scanning?</label>
+  <div class="grpPick four" id="grpPick"></div>
   <label for="venueSel">Venue (where you are scanning)</label>
   <select id="venueSel"><option value="">Choose a venue…</option></select>
   <button id="loginBtn">Log in</button>
@@ -257,7 +263,7 @@
     </form>
     <div class="hint">
       🟢 <b>Green</b>: registered for this event, let them in. &nbsp; 🟠 <b>Orange</b>: not registered for this event (shows what they did register for).
-      &nbsp; 🟤 <b>Brown</b>: wrong group (their department is in the other group).
+      &nbsp; 🟤 <b>Brown</b>: wrong group, or the wrong pass (old QR at the finals / FINALS QR at a semi-final).
       &nbsp; 🔴 <b>Red</b>: fake or unknown pass.<br>
       If a phone has no QR, type their ticket code or email above, or use “No phone? Check in without QR” on their row in the Sheet.
     </div>
@@ -359,7 +365,11 @@ fillEvents($('fEvent'), '', 'All events'); $('fEvent').options[0].text = 'All ev
 
 let GV = null, ABSSEL = new Set();
 let GROUP = '', PERF = {};
-const DIV = F.DIVISIONS || [];
+let DIV = (F.DIVISIONS || []).slice();   // replaced by the codes saved in the ADMIN page as soon as the server answers
+let ALLROWS = [];
+/* GROUP is what this scanner is for: 'A' / 'B' (semi-final of that group), 'AB' (semi-final, all streams) or 'F' (the final) */
+const gl = g => g === 'F' ? 'FINALS' : g === 'AB' ? 'GROUP A + B' : g ? 'GROUP ' + g : '';
+const ROUND = () => GROUP === 'F' ? 'F' : 'SF';
 let SCHED = null, SKEW = 0, GATEOPEN = true, GATEINIT = false;
 let PIN = '', GATE = '', CAT = '', EVENT = '', VENUE = '', rows = [], scanner = null, scanning = false, busy = false, autoTimer = null;
 let PM = new Map(), BYID = new Map(), QUEUE = [], sending = false;
@@ -382,11 +392,13 @@ function catOf(formEv) { const e = F.EVENTS.find(x => sameEvent(formEv, x.name, 
 /* ---------- login ---------- */
 $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); GATE = $('gate').value.trim(); CAT = $('evFilter').value; EVENT = $('eventSel').value; VENUE = $('venueSel').value;
-  GROUP = (($('grpPick').querySelector('button.on') || {}).dataset || {}).g || '';
+  GROUP = PICKED;
   if (!GATE) { $('loginErr').textContent = 'Please enter your name.'; return; }
   if (!CAT) { $('loginErr').textContent = 'Please choose the category.'; return; }
   if (!EVENT) { $('loginErr').textContent = 'Please choose the event you are scanning for.'; return; }
-  if (DIV.length && !GROUP) { $('loginErr').textContent = 'Please choose Group A or Group B.'; return; }
+  if (!GROUP) { $('loginErr').textContent = $('slotBox').querySelector('button') ? 'Please tap your time.' : 'Please choose Group A, Group B or Finals.'; return; }
+  // an event held for both groups together: a Group A / B choice simply means "both groups"
+  if ((GROUP === 'A' || GROUP === 'B') && LSCHED && LSCHED.events && LSCHED.events[norm(EVENT) + '|AB'] && !LSCHED.events[norm(EVENT) + '|' + GROUP]) GROUP = 'AB';
   if (!VENUE && $('venueSel').options.length > 1) { $('loginErr').textContent = 'Please choose the venue where you are scanning.'; return; }
   $('loginErr').textContent = 'Checking…';
   try {
@@ -394,7 +406,7 @@ $('loginBtn').onclick = async () => {
     try { sessionStorage.setItem('festAdmin2', JSON.stringify({ PIN, GATE, CAT, EVENT, VENUE, GROUP })); } catch (_) {}
     $('login').style.display = 'none';
     $('app').style.display = 'block';
-    $('who').innerHTML = esc(GATE) + ' · <b>' + esc(CAT) + ' – ' + esc(EVENT) + '</b>' + (GROUP ? ' · <span class="gbadge">Group ' + esc(GROUP) + '</span>' : '') + (VENUE ? ' at ' + esc(VENUE) : '') + ' · <a href="#" onclick="changeEvent();return false" style="color:inherit">change event</a> · <a href="#" onclick="logout();return false" style="color:inherit">log out</a>';
+    $('who').innerHTML = esc(GATE) + ' · <b>' + esc(CAT) + ' – ' + esc(EVENT) + '</b>' + (GROUP ? ' · <span class="gbadge">' + esc(gl(GROUP)) + '</span>' : '') + (VENUE ? ' at ' + esc(VENUE) : '') + ' · <a href="#" onclick="changeEvent();return false" style="color:inherit">change event</a> · <a href="#" onclick="logout();return false" style="color:inherit">log out</a>';
     $('lReg').textContent = 'Registered';
     applyList(res);
     showTab('sheet');
@@ -455,7 +467,7 @@ async function check(code, cat, ev) {
   }
 }
 function render(r, ev) {
-  const p = r.person || {}, who = esc([p.ticket, p.department].filter(Boolean).join(' · '));
+  const p = r.person || {}, who = esc([p.ticket, p.code || (divOf(p.department) || {}).code].filter(Boolean).join(' · '));
   if (r.status === 'admitted') {
     show('admitted', '✅ ALLOW ENTRY', p.name, `<b>${esc(ev)}</b>${VENUE ? ' · ' + esc(VENUE) : ''}<br>${who}` + (r.count > 1 ? `<br><span style="font-size:20px;font-weight:800">${ord(r.count)} entry for this event</span>` : ''));
     beep(880, [80]); autoTimer = setTimeout(dismiss, 1800);
@@ -470,7 +482,17 @@ function render(r, ev) {
   } else if (r.status === 'wrong_group') {
     const d = divOf(p.department);
     show('wrong_group', '🚫 WRONG GROUP', p.name, (d ? `<b>${esc(d.code)}</b> · Group ${esc(d.group)}` : '<b>Not in any group</b>') +
-      `<br>This scanner is for <b>Group ${esc(GROUP)}</b> (${esc(ev)}).<br>Do not allow entry here.`);
+      `<br>This scanner is for <b>${esc(gl(GROUP))}</b> (${esc(ev)}).<br>Do not allow entry here.`);
+    beep(200, [300, 100, 300]);
+  } else if (r.status === 'old_pass') {
+    show('wrong_group', '🎟 OLD PASS', p.name, `<b>${esc(ev)} · FINALS</b><br>${who}<br>` + (r.finalist
+      ? 'This person IS in the finals, but this is their old QR.<br><b>Ask for the new FINALS pass</b> (it was emailed to them).'
+      : 'This old QR does not work for the finals, and this person is <b>not in the finals</b> of this event.') + '<br>Do not allow entry with this QR.');
+    beep(200, [300, 100, 300]);
+  } else if (r.status === 'finals_pass') {
+    show('wrong_group', '🏆 FINALS PASS', p.name, `<b>${esc(ev)} · ${esc(gl(GROUP))}</b><br>${who}<br>` + (r.other
+      ? 'This participant is from another college and takes part in the <b>finals only</b>.'
+      : 'This QR is only for the finals. For the semi-final they must show their <b>old QR</b>.') + '<br>Do not allow entry here.');
     beep(200, [300, 100, 300]);
   } else if (r.status === 'closed') {
     show('limit', '🔒 SCANNER CLOSED', p.name || '', `<b>${esc(ev)}</b><br>${esc(gateText(r))}<br>Do not allow entry now.`);
@@ -491,18 +513,24 @@ function pendingFor(email, ev) { return QUEUE.filter(q => q.email === email && n
 function isAbsent(r, ev, cat) { const e = r.events.find(x => sameEvent(x.event, ev, cat)); return !!(e && e.absent) && entriesFor(r, ev, cat) === 0; }
 function canMarkAbsent(r) { return r.events.some(x => sameEvent(x.event, EVENT, CAT)) && (!GROUP || inGroup(r)) && entriesFor(r, EVENT, CAT) === 0 && !isAbsent(r, EVENT, CAT); }
 function entriesFor(r, ev, cat) { const e = r.events.find(x => sameEvent(x.event, ev, cat)); return (e ? e.scans : 0) + pendingFor(r.email, ev); }
+/* which person (and which round's pass) a scanned QR / typed ticket / email belongs to */
+async function whoIs(code) {
+  code = String(code || '').trim();
+  if (/^[QF][0-9a-f]{32}$/i.test(code)) { if (!PM.size || !window.crypto || !crypto.subtle) return null; const e = PM.get(await sha16(code)); return e ? { key: e[0], round: e[1] } : null; }
+  if (code.includes('@')) return { key: code.toLowerCase(), round: ROUND() };
+  const t = BYID.get(code.toUpperCase()); return t ? { key: t[0], round: t[1] } : null;
+}
 async function decideLocally(code, cat, ev) {
-  if (!PM.size || !window.crypto || !crypto.subtle) return null;
-  let email = null;
-  if (/^Q[0-9a-f]{32}$/i.test(code)) email = PM.get(await sha16(code)) || null;
-  else if (code.includes('@')) email = code.trim().toLowerCase();
-  else email = BYID.get(code.trim().toUpperCase()) || null;
-  if (!email) return null;
-  const r = rows.find(x => x.email === email);
+  const w = await whoIs(code); if (!w) return null;
+  const r = ALLROWS.find(x => x.email === w.key && (x.round || 'SF') === w.round);
   if (!r) return null;
-  const person = { email, ticket: r.ticket, name: r.name, department: r.department, events: r.events.map(x => x.event) };
+  const person = { email: r.email, ticket: r.ticket, name: r.name, department: r.department, code: r.code, events: r.events.map(x => x.event) };
+  if (w.round !== ROUND()) {
+    if (ROUND() === 'F') { const f = ALLROWS.find(x => x.round === 'F' && x.email === r.email); return { status: 'old_pass', person, finalist: !!(f && f.events.some(x => sameEvent(x.event, ev, cat))) }; }
+    return { status: 'finals_pass', person, other: r.source === 'Other' };
+  }
   if (!r.events.some(x => sameEvent(x.event, ev, cat))) return { status: 'not_registered', person };
-  if (GROUP && !inGroup(r)) return { status: 'wrong_group', person };
+  if (!inGroup(r)) return { status: 'wrong_group', person };
   const used = entriesFor(r, ev, cat);
   if (used >= SCANS_PER_EVENT) {
     const e = r.events.find(x => sameEvent(x.event, ev, cat));
@@ -512,18 +540,42 @@ async function decideLocally(code, cat, ev) {
   return { status: 'admitted', person, count: used + 1 };
 }
 
-/* ---------- Group A / Group B ---------- */
+/* ---------- Group A / Group B / All streams / Finals ---------- */
 const divOf = dept => DIV.find(d => norm(d.dept) === norm(dept) || norm(d.name) === norm(dept) || norm(d.code) === norm(dept)) || null;
-const inGroup = r => { const d = divOf(r.department); return !!d && d.group === GROUP; };
-const groupDepts = () => GROUP ? DIV.filter(d => d.group === GROUP).map(d => d.dept) : [];
-function pickGroup(g) { $('grpPick').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.g === g)); }
-(function buildGroupPicker() {
-  const groups = [...new Set(DIV.map(d => d.group))];
-  if (!groups.length) { $('grpLabel').hidden = true; $('grpPick').hidden = true; return; }
-  $('grpPick').innerHTML = groups.map(g => { const ds = DIV.filter(d => d.group === g);
-    return `<button type="button" data-g="${esc(g)}">Group ${esc(g)}<small>${esc(ds[0].code)}–${esc(ds[ds.length - 1].code)} · ${ds.length} departments</small></button>`; }).join('');
-  $('grpPick').onclick = e => { const b = e.target.closest('button'); if (b) pickGroup(b.dataset.g); };
-})();
+const rowGroup = r => r.group || (divOf(r.code || r.department) || {}).group || '';
+const inGroup = r => GROUP === 'F' ? true : GROUP === 'AB' ? ['A', 'B'].includes(rowGroup(r)) : rowGroup(r) === GROUP;
+const groupDepts = () => GROUP === 'F' ? [] : DIV.filter(d => GROUP === 'AB' ? ['A', 'B'].includes(d.group) : d.group === GROUP).map(d => d.dept);
+let PICKED = '';   // the chosen group: A, B, AB (from a both-groups slot) or F
+function pickGroup(g) { PICKED = g || ''; $('grpPick').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.g === g)); }
+$('grpPick').innerHTML = [['A', 'Group A', 'Semi-final'], ['B', 'Group B', 'Semi-final'], ['F', 'Finals', 'FINALS passes only']]
+  .map(([g, t, sm]) => `<button type="button" data-g="${g}"${g === 'F' ? ' style="grid-column:1/-1"' : ''}>${t}<small>${sm}</small></button>`).join('');
+$('grpPick').onclick = e => { const b = e.target.closest('button'); if (b) { pickGroup(b.dataset.g); $('slotBox').querySelectorAll('button').forEach(x => x.classList.remove('on')); } };
+/* time slots of the chosen event (from the ADMIN page's Scanner times): one tap picks the group and the venue */
+let LSCHED = null;
+async function loadSlots() {
+  const pin = $('pin').value.trim(), ev = $('eventSel').value, box = $('slotBox');
+  if (!ev) { box.hidden = true; return; }
+  if (!LSCHED && pin) { try { LSCHED = (await api({ action: 'schedule', pin })).schedule; } catch (_) {} }
+  if (!LSCHED) { box.hidden = true; return; }
+  const now = LSCHED.now || Date.now();
+  const list = Object.values(LSCHED.events || {}).filter(e => norm(e.name) === norm(ev) && e.openAt).sort((a, b) => a.openAt - b.openAt);
+  const showPick = on => { $('grpLabel').style.display = on ? '' : 'none'; $('grpPick').style.display = on ? '' : 'none'; };
+  if (!list.length) { box.hidden = false; box.innerHTML = '<div class="sl-h">No time slot is set for this event. Choose the group below.</div>'; showPick(true); return; }
+  // the volunteer taps the time; the group (A, B, A + B or Finals) and the venue come with it
+  box.hidden = false; showPick(false); pickGroup('');
+  box.innerHTML = '<div class="sl-h">Choose your time:</div>' + list.map(e => `<button type="button" data-g="${esc(e.group)}" data-v="${esc(e.venue || '')}" class="${now >= e.openAt && now <= e.closeAt ? 'now' : ''}">
+      <b>Day ${esc(e.day)} · ${esc(fmtT(e.openAt))} – ${esc(fmtT(e.closeAt))}</b><br><small>${esc(gl(e.group))}${e.group === 'F' ? '' : ' · semi-final'}${e.venue ? ' · ' + esc(e.venue) : ''}</small></button>`).join('');
+}
+$('slotBox').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('slotBox').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  $('loginErr').textContent = '';
+  pickGroup(b.dataset.g);
+  const v = b.dataset.v;
+  if (v) { if (![...$('venueSel').options].some(o => o.value === v)) $('venueSel').add(new Option(v, v)); $('venueSel').value = v; }
+};
+$('eventSel').addEventListener('change', loadSlots);
+$('pin').addEventListener('change', () => { LSCHED = null; loadSlots(); });
 
 /* ---------- registration sheet (like the paper one) ---------- */
 const perfKey = code => norm(EVENT) + '|' + GROUP + '|' + code;
@@ -534,10 +586,15 @@ function memberState(r) {
   if (isAbsent(r, EVENT, CAT)) return { s: 'abs', note: e.absent };
   return { s: 'pen', note: '' };
 }
+const codeOf = r => r.code || (divOf(r.department) || {}).code || '';
 function sheetTeams() {
   const reg = rows.filter(r => r.events.some(x => sameEvent(x.event, EVENT, CAT)));
-  return DIV.filter(d => d.group === GROUP).map(d => ({ div: d,
-    members: reg.filter(r => { const x = divOf(r.department); return x && x.code === d.code; }).sort((a, b) => a.name.localeCompare(b.name)) }));
+  let divs;
+  if (GROUP === 'F') {   // the finals: every team that has a finalist (our departments and other colleges)
+    const codes = [...new Set(reg.map(codeOf))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    divs = codes.map(c => divOf(c) || { code: c, name: (reg.find(r => codeOf(r) === c) || {}).department || c, group: '' });
+  } else divs = DIV.filter(d => GROUP === 'AB' ? ['A', 'B'].includes(d.group) : d.group === GROUP);
+  return divs.map(d => ({ div: d, members: reg.filter(r => codeOf(r) === d.code).sort((a, b) => a.name.localeCompare(b.name)) }));
 }
 /* time slot + exemption of an event for this group (an old save without a group counts for both groups) */
 const slotOf = (ev, g) => SCHED && SCHED.events ? (SCHED.events[norm(ev) + '|' + g] || SCHED.events[norm(ev)]) : null;
@@ -553,7 +610,7 @@ function renderSheet(force) {
   if ($('sheetTab').style.display !== 'block' && !force) return;
   if (document.activeElement && document.activeElement.classList.contains('perf')) return;   // don't redraw while typing
   const teams = sheetTeams(), rule = sizeRule();
-  $('shEvent').textContent = EVENT; $('shGroup').textContent = 'GROUP ' + GROUP;
+  $('shEvent').textContent = EVENT; $('shGroup').textContent = gl(GROUP);
   $('shSub').textContent = [CAT, windowText(), VENUE].filter(Boolean).join(' · ');
   let reg = 0, came = 0, abs = 0, reported = 0;
   teams.forEach(t => { const st = t.members.map(memberState); reg += st.length; const c = st.filter(x => x.s === 'came').length; came += c; abs += st.filter(x => x.s === 'abs').length; if (c) reported++; });
@@ -572,7 +629,7 @@ function renderSheet(force) {
             : s.s === 'abs' ? `<span class="nocome">✗ Didn't come</span> <button class="small ghost" onclick="unAbsent('${esc(r.email)}')">Undo</button>`
             : `<button class="small btn-scan" onclick="openQr('${esc(r.email)}')">📷 Scan QR</button><button class="small btn-no" onclick="noShow('${esc(r.email)}')">✗ Didn't come</button>`}</td></tr>`; }).join('')}
       </tbody></table>${pending && came ? `<div class="team-acts"><button class="small btn-no" onclick="noShowAll()">✗ Mark all ${pending} not scanned as didn't come</button></div>` : ''}</div>`
-    : '<p class="muted">No one from this group has registered for this event.</p>') +
+    : `<p class="muted">${GROUP === 'F' ? 'No finalists have been added for this event yet (ADMIN page → Finalists).' : 'No one from this group has registered for this event.'}</p>`) +
     (empty.length && list.length ? `<p class="muted" style="font-size:13px;margin:4px 2px 14px">No registrations from: ${empty.map(esc).join(', ')}</p>` : '') +
     // performance numbers, below the list
     (list.length ? `<div class="perfcard"><h4>🎤 Performance numbers</h4><p class="muted" style="font-size:13px;margin:0 0 10px">Type each team's number. It saves by itself and shows up on the anchor screen and the Admin page.</p>
@@ -584,7 +641,7 @@ function renderSheet(force) {
 async function noShowAll() {
   const list = []; sheetTeams().forEach(t => t.members.forEach(r => { if (memberState(r).s === 'pen') list.push(r); }));
   if (!list.length || !confirm(`Mark these ${list.length} student(s) as DIDN'T COME for ${EVENT}?\n\n` + list.map(r => r.name).join('\n'))) return;
-  try { await api({ action: 'absent', pin: PIN, event: EVENT, category: CAT, emails: list.map(r => r.email), gate: GATE }); toast("Marked as didn't come ✓"); await loadList(); }
+  try { await api({ action: 'absent', pin: PIN, group: GROUP, event: EVENT, category: CAT, emails: list.map(r => r.email), gate: GATE }); toast("Marked as didn't come ✓"); await loadList(); }
   catch (err) { alert(err.message); }
 }
 $('shBody').addEventListener('click', e => {
@@ -595,25 +652,20 @@ $('shBody').addEventListener('click', e => {
 async function noShow(email) {
   const r = rows.find(x => x.email === email); if (!r) return;
   if (!confirm(`Mark ${r.name} as DIDN'T COME for ${EVENT}?`)) return;
-  try { await api({ action: 'absent', pin: PIN, event: EVENT, category: CAT, emails: [email], gate: GATE }); toast("✗ " + r.name + " marked as didn't come"); await loadList(); }
+  try { await api({ action: 'absent', pin: PIN, group: GROUP, event: EVENT, category: CAT, emails: [email], gate: GATE }); toast("✗ " + r.name + " marked as didn't come"); await loadList(); }
   catch (err) { alert(err.message); }
 }
 async function noShowTeam(code) {
   const t = sheetTeams().find(x => x.div.code === code); if (!t) return;
   const list = t.members.filter(r => memberState(r).s === 'pen');
   if (!list.length || !confirm(`Mark these ${list.length} student(s) of ${code} as DIDN'T COME for ${EVENT}?\n\n` + list.map(r => r.name).join('\n'))) return;
-  try { await api({ action: 'absent', pin: PIN, event: EVENT, category: CAT, emails: list.map(r => r.email), gate: GATE }); toast("Marked as didn't come ✓"); await loadList(); }
+  try { await api({ action: 'absent', pin: PIN, group: GROUP, event: EVENT, category: CAT, emails: list.map(r => r.email), gate: GATE }); toast("Marked as didn't come ✓"); await loadList(); }
   catch (err) { alert(err.message); }
 }
 
 /* ---------- scan one participant's QR from the sheet ---------- */
 let qmScanner = null, qmOn = false, QT = null, qmBusy = false;
-async function emailFromCode(code) {
-  code = String(code || '').trim();
-  if (/^Q[0-9a-f]{32}$/i.test(code)) return (window.crypto && crypto.subtle && PM.size) ? (PM.get(await sha16(code)) || null) : null;
-  if (code.includes('@')) return code.toLowerCase();
-  return BYID.get(code.toUpperCase()) || null;
-}
+async function emailFromCode(code) { const w = await whoIs(code); return w ? w : null; }
 function openQr(email) {
   const r = rows.find(x => x.email === email); if (!r) return;
   const g = gateState(EVENT);
@@ -634,14 +686,16 @@ function closeQr() {
 }
 async function onQmScan(text) {
   if (qmBusy || !QT) return; qmBusy = true;
-  const email = await emailFromCode(text);
+  const w = await emailFromCode(text);
+  if (w && w.round !== ROUND()) { closeQr(); busy = true; check(text, CAT, EVENT); return; }   // old QR at the finals / FINALS QR at a semi-final
+  const email = w ? w.key : null;
   if (email && email !== QT.email) {
     const other = rows.find(x => x.email === email);
     $('qmMsg').className = 'bad';
     $('qmMsg').textContent = '✗ This QR belongs to ' + (other ? other.name + ' (' + other.ticket + ')' : 'someone else') + ', not ' + QT.name + '.';
     beep(200, [300]); setTimeout(() => { qmBusy = false; }, 1500); return;
   }
-  if (!email && /^Q[0-9a-f]{32}$/i.test(text) && PM.size) {   // a QR this phone does not know at all
+  if (!email && /^[QF][0-9a-f]{32}$/i.test(text) && PM.size) {   // a QR this phone does not know at all
     $('qmMsg').className = 'bad'; $('qmMsg').textContent = '✗ This QR is not in the pass list.'; beep(200, [400]);
     setTimeout(() => { qmBusy = false; }, 1500); return;
   }
@@ -689,7 +743,7 @@ const stText = s => !s ? '' : s.s === 'came' ? 'Came' : s.s === 'abs' ? "Didn't 
 function printSheet() {
   const flat = sheetRowsFlat(), F2 = window.FEST;
   let html = `<h2>${esc(F2.COLLEGE_NAME || '')}</h2><h2 style="font-size:15px;margin-top:4px">${esc(F2.NAME || '')} – ${esc(F2.SUBTITLE || '')}</h2>
-    <h3>REGISTRATION SHEET – ${esc(EVENT).toUpperCase()} – GROUP ${esc(GROUP)}</h3>
+    <h3>REGISTRATION SHEET – ${esc(EVENT).toUpperCase()} – ${esc(gl(GROUP))}</h3>
     <div class="pm"><span>Event: <b>${esc(EVENT)}</b> (${esc(CAT)})</span><span>${esc(windowText() || 'Date: ____________  Time: ____________')}</span><span>Venue: ${esc(VENUE || '________')}</span></div>
     <table><thead><tr><th>Team Code</th><th>Perf. No.</th><th>Name</th><th>Contact No.</th><th>Roll No.</th><th>Status</th><th style="width:22%">Signature</th></tr></thead><tbody>`;
   let i = 0;
@@ -713,7 +767,7 @@ function marksOpts() {
     const st = t.members.map(memberState);
     return { code: t.div.code, perf: PERF[perfKey(t.div.code)] || '', note: st.length && st.every(x => x.s === 'abs') ? "Didn't come" : '' };
   });
-  return { event: EVENT, category: CAT, group: GROUP, venue: VENUE, teams,
+  return { event: EVENT, category: CAT, group: GROUP, groupLabel: gl(GROUP), venue: VENUE, teams,
     date: e && e.openAt ? (e.day ? 'Day ' + e.day + ' · ' : '') + fmtD(e.openAt) + ' ' + yr(e.openAt) : '', time: e && e.openAt ? fmtT(e.openAt) + ' to ' + fmtT(e.closeAt) : '' };
 }
 function printMarks() {
@@ -736,22 +790,22 @@ async function printCheckin() {
   list.sort((a, b) => (parseFloat(a.perf) || 1e9) - (parseFloat(b.perf) || 1e9) || a.code.localeCompare(b.code) || a.name.localeCompare(b.name));
   const F2 = window.FEST, came = list.filter(x => x.st.startsWith('✓')).length, abs = list.filter(x => x.st.startsWith('✗')).length;
   $('printArea').innerHTML = (cols.length > 6 ? '<style>@page { size: A4 landscape; }</style>' : '') + `<h2>${esc(F2.COLLEGE_NAME || '')}</h2><h2 style="font-size:14px;margin-top:3px">${esc(F2.NAME || '')} – ${esc(F2.SUBTITLE || '')}</h2>
-    <h3>CHECK-IN LIST – ${esc(EVENT).toUpperCase()} – GROUP ${esc(GROUP)}</h3>
+    <h3>CHECK-IN LIST – ${esc(EVENT).toUpperCase()} – ${esc(gl(GROUP))}</h3>
     <div class="pm"><span>${esc(CAT)}${VENUE ? ' · ' + esc(VENUE) : ''}</span><span>${list.length} registered · ${came} checked in · ${abs} didn't come · ${list.length - came - abs} not yet</span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))} by ${esc(GATE)}</span></div>
     <table><thead><tr>${cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>` +
     (list.map(x => '<tr>' + cols.map(c => `<td${c[0] === 'sign' ? ' style="min-width:120px"' : ''}>${c[0] === 'code' ? '<b>' + esc(x.code) + '</b>' : esc(x[c[0]])}</td>`).join('') + '</tr>').join('')
-      || `<tr><td colspan="${cols.length}">No registrations for this event and group.</td></tr>`) + '</tbody></table>' +
+      || `<tr><td colspan="${cols.length}">${GROUP === 'F' ? 'No finalists for this event yet.' : 'No registrations for this event and group.'}</td></tr>`) + '</tbody></table>' +
     marksSheetHtml(Object.assign(marksOpts(), { newPage: true }));   // the judges' marks sheet comes out on the next page
   window.print();
 }
 function sheetCsv() {
   const head = ['Event', 'Category', 'Group', 'Team Code', 'Department', 'Perf. No.', 'Name', 'Contact No.', 'Roll No.', 'Email', 'Ticket', 'Status', 'Details'];
-  const lines = [head].concat(sheetRowsFlat().map(x => [EVENT, CAT, 'Group ' + GROUP, x.t.div.code, x.t.div.name, PERF[perfKey(x.t.div.code)] || '',
+  const lines = [head].concat(sheetRowsFlat().map(x => [EVENT, CAT, gl(GROUP), x.t.div.code, x.t.div.name, PERF[perfKey(x.t.div.code)] || '',
       x.r ? x.r.name : '(no registrations)', x.r ? x.r.phone : '', x.r ? x.r.roll : '', x.r ? x.r.email : '', x.r ? x.r.ticket : '', stText(x.s), x.s ? x.s.note : '']))
     .map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(','));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv' }));
-  a.download = ('Registration_' + EVENT + '_Group_' + GROUP).replace(/[^A-Za-z0-9_-]+/g, '_') + '.csv'; a.click();
+  a.download = ('Registration_' + EVENT + '_' + gl(GROUP)).replace(/[^A-Za-z0-9_-]+/g, '_') + '.csv'; a.click();
 }
 
 /* ---------- time slot: the scanner only works between its opening and closing time ---------- */
@@ -833,7 +887,8 @@ async function flushQueue() {
       }
       QUEUE.shift(); saveQueue();
       if (r.status === 'admitted') { const row = rows.find(x => x.email === q.email); if (row) { const e = row.events.find(x => sameEvent(x.event, q.event, q.category)); if (e) e.scans = Math.max(e.scans, r.count); } }
-      else if (r.status === 'wrong_group') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ' is not in Group ' + (q.group || '') + ', so the entry was not counted.');
+      else if (r.status === 'wrong_group') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ' is not in ' + gl(q.group || '') + ', so the entry was not counted.');
+      else if (r.status === 'old_pass' || r.status === 'finals_pass') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ': wrong pass for ' + gl(q.group || '') + ', so the entry was not counted.');
       else if (r.status === 'closed') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ': the server says the scanner for ' + q.event + ' was closed at that time, so it was not counted.');
       else if (r.status === 'already') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ' had already entered ' + q.event + ' (scanned on another phone).');
       else toast('⚠ ' + (q.name || q.ticket || 'A pass') + ': the server says ' + r.status.replace('_', ' ') + ' for ' + q.event + '.');
@@ -878,11 +933,13 @@ function beep(freq, vib) {
 /* ---------- data / dashboard ---------- */
 async function loadList() { try { applyList(await api({ action: 'list', pin: PIN })); } catch (_) {} }
 function applyList(res) {
-  rows = res.rows || [];
-  PM = new Map(res.pm || []);
-  BYID = new Map(rows.map(r => [String(r.ticket).toUpperCase(), r.email]));
+  ALLROWS = res.rows || [];
+  if (res.divisions && res.divisions.length) DIV = res.divisions;
+  rows = ALLROWS.filter(r => (r.round || 'SF') === ROUND());
+  PM = new Map((res.pm || []).map(p => [p[0], [p[1], p[2] || 'SF']]));
+  BYID = new Map(ALLROWS.map(r => [String(r.ticket).toUpperCase(), [r.email, r.round || 'SF']]));
   showSync();
-  const old = !(res.version >= 15);
+  const old = !(res.version >= 27);
   $('verWarn').hidden = !old;
   $('verWarn').innerHTML = '⚠️ The Google Apps Script is an <b>old version</b>. In Apps Script: Deploy → Manage deployments → ✏️ → Version: <b>New version</b> → Deploy.';
   if (old && !window._warned) { window._warned = true; alert('Warning: the Google Apps Script running now is an OLD version.\n\nIn Apps Script: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.'); }
@@ -956,19 +1013,19 @@ async function markAbsent() {
   const names = emails.map(e => (rows.find(r => r.email === e) || {}).name || e);
   if (!confirm(`Mark ${emails.length} student(s) as DIDN'T COME for ${EVENT}?\n\n` + names.slice(0, 15).join('\n') + (names.length > 15 ? '\n…' : ''))) return;
   $('absBtn').disabled = true;
-  try { await api({ action: 'absent', pin: PIN, event: EVENT, category: CAT, emails, gate: GATE }); ABSSEL.clear(); toast("Marked as didn't come ✓"); await loadList(); }
+  try { await api({ action: 'absent', pin: PIN, group: GROUP, event: EVENT, category: CAT, emails, gate: GATE }); ABSSEL.clear(); toast("Marked as didn't come ✓"); await loadList(); }
   catch (e) { alert(e.message); updateAbs(); }
 }
 async function unAbsent(email) {
   if (!confirm(`Undo "didn't come" for ${email}?`)) return;
-  try { await api({ action: 'absent', pin: PIN, event: EVENT, category: CAT, emails: [email], undo: true }); await loadList(); }
+  try { await api({ action: 'absent', pin: PIN, group: GROUP, event: EVENT, category: CAT, emails: [email], undo: true }); await loadList(); }
   catch (e) { alert(e.message); }
 }
 
 function manualIn(email) { if (busy) return; busy = true; check(email, CAT, EVENT); }
 async function undo(email) {
   if (!confirm('Remove the last ' + EVENT + ' entry for ' + email + '?')) return;
-  try { await api({ action: 'undo', pin: PIN, email, event: EVENT }); await loadList(); }
+  try { await api({ action: 'undo', pin: PIN, email, event: EVENT, group: GROUP }); await loadList(); }
   catch (e) { alert(e.message); }
 }
 
@@ -988,7 +1045,8 @@ try {
   const s = JSON.parse(sessionStorage.getItem('festAdmin2'));
   if (s && s.EVENT) {
     $('pin').value = s.PIN; $('gate').value = s.GATE; $('evFilter').value = s.CAT; $('evFilter').onchange();
-    $('eventSel').value = s.EVENT; $('venueSel').value = s.VENUE || ''; pickGroup(s.GROUP || ''); $('loginBtn').click();
+    $('eventSel').value = s.EVENT; if (s.VENUE && ![...$('venueSel').options].some(o => o.value === s.VENUE)) $('venueSel').add(new Option(s.VENUE, s.VENUE));
+    $('venueSel').value = s.VENUE || ''; pickGroup(s.GROUP || ''); $('loginBtn').click();
   } else if (s && s.PIN && s.GATE) {
     // came back from "change event": PIN and name are remembered, only pick the event again
     $('pin').value = s.PIN; $('gate').value = s.GATE;
@@ -996,6 +1054,7 @@ try {
     $('keepWho').hidden = false;
     $('keepWho').innerHTML = 'Scanning as <b>' + esc(s.GATE) + '</b> · <a href="#" onclick="logout();return false" style="color:inherit">not you? log out</a>';
     if (s.CAT) { $('evFilter').value = s.CAT; $('evFilter').onchange(); }
+    LSCHED = null;
     $('venueSel').value = s.VENUE || ''; pickGroup(s.GROUP || '');
     $('loginBtn').textContent = 'Open this event';
   }
