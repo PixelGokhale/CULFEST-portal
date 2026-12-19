@@ -36,12 +36,12 @@
     const rowH = Math.max(15, Math.min(30, Math.floor(170 / n)));
     const body = teams.length ? teams.map(t => `<tr style="height:${rowH}mm"><td class="code">${esc(t.code)}</td><td class="perf">${esc(t.perf || '')}</td>` +
       (t.note ? `<td colspan="3" class="gone">${esc(t.note)}</td><td></td>` : '<td></td><td></td><td></td><td></td>') + '</tr>').join('')
-      : `<tr style="height:20mm"><td colspan="6">No team has registered for this event in Group ${esc(o.group)}.</td></tr>`;
+      : `<tr style="height:20mm"><td colspan="6">${o.group === 'F' ? 'No finalists have been added for this event yet.' : 'No team has registered for this event in ' + esc(o.groupLabel || 'Group ' + o.group) + '.'}</td></tr>`;
     return CSS + `<div class="mk${o.newPage ? ' np' : ''}">
       <div class="mk-top">${F.COLLEGE_LOGO ? `<img src="${esc(F.COLLEGE_LOGO)}" alt="">` : '<span></span>'}
         <div class="c"><div class="mk-col">${esc(F.COLLEGE_NAME || '')}</div><div class="mk-fest">${esc(F.NAME || '')}${F.SUBTITLE ? ' – ' + esc(F.SUBTITLE) : ''}</div></div>
         ${F.LOGO ? `<img src="${esc(F.LOGO)}" alt="">` : '<span></span>'}</div>
-      <div class="mk-title">MARKS SHEET – ${esc(String(o.event || '').toUpperCase())}${o.group ? ' – GROUP ' + esc(o.group) : ''}</div>
+      <div class="mk-title">MARKS SHEET – ${esc(String(o.event || '').toUpperCase())}${o.groupLabel ? ' – ' + esc(o.groupLabel) : o.group ? ' – GROUP ' + esc(o.group) : ''}</div>
       <div class="mk-meta"><span>Date: <b>${o.date ? esc(o.date) : '____________________'}</b></span><span>Time: <b>${o.time ? esc(o.time) : '____________________'}</b></span></div>
       <div class="mk-meta"><span>Event: <b>${esc(o.event || '')}</b>${o.category ? ' (' + esc(o.category) + ')' : ''}</span><span>Venue: <b>${o.venue ? esc(o.venue) : '____________________'}</b></span></div>
       <table><colgroup><col style="width:12%"><col style="width:16%"><col style="width:18%"><col style="width:18%"><col style="width:18%"><col style="width:18%"></colgroup>
