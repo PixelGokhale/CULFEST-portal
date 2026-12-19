@@ -27,7 +27,20 @@
   button.ghost { background: transparent; border: 1.5px solid var(--maroon); color: var(--maroon); }
   button.gold { background: var(--goldgrad); color: var(--maroon-d); }
   button:disabled { opacity: .5; cursor: wait; }
-  #schedBody tr.g2 td { border-top: 0; } .gtag { font-weight: 700; color: var(--maroon); white-space: nowrap; } .gchip { white-space: nowrap; margin: 2px 0; } .gchip b { display: inline-block; width: 14px; }
+  #schedBody tr.g2 td { border-top: 0; } .gtag { font-weight: 700; color: var(--maroon); white-space: nowrap; } .gchip { white-space: nowrap; margin: 2px 0; } .gchip b { display: inline-block; min-width: 14px; margin-right: 3px; }
+  .fn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } @media (max-width: 900px) { .fn-grid { grid-template-columns: 1fr; } }
+  .fnteam { border: 1px solid var(--line); border-radius: 12px; margin: 8px 0; overflow: hidden; background: #fff; }
+  .fnteam-h { display: flex; gap: 10px; align-items: center; padding: 9px 12px; background: #fbf5ea; font-weight: 700; }
+  .fnteam-h .tc { font-family: Cinzel, serif; color: var(--maroon); font-size: 17px; } .fnteam-h .sp { flex: 1; }
+  .fnteam label { display: flex; gap: 8px; align-items: center; padding: 6px 12px; border-top: 1px dashed var(--line); font-size: 14px; }
+  .fnteam label small { color: var(--muted); } .fnteam input[type=checkbox] { width: 18px; height: 18px; }
+  .tagF { display: inline-block; background: var(--maroon); color: #f3dfae; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 800; }
+  .tagO { display: inline-block; background: #2f5d8a; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 800; }
+  #cdT input, #cdT select { padding: 6px 8px; font-size: 14px; } #cdT input.cc { width: 90px; text-transform: uppercase; }
+  .pform label { display: block; font-weight: 700; font-size: 13px; margin: 10px 0 4px; } .pform input, .pform select, .pform textarea { width: 100%; }
+  .pform .evs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; max-height: 240px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  .pform .evs label { display: flex; gap: 6px; align-items: center; font-weight: 500; margin: 0; font-size: 13px; } .pform .evs input { width: auto; }
+  .pform .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   button.danger { background: #b42318; color: #fff; } button.danger:hover { background: #8f1c13; }
   .danger-card { border-color: #e7b3ad; background: #fff6f5; } .danger-card h3 { color: #b42318 !important; }
   .rs-list label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
@@ -182,7 +195,8 @@
   .pill.wait { background: #e8eefc; color: #1e3a8a; } .pill.fail { background: #fde8e8; color: #9b1c1c; }
   #sendBox { border: 1.5px solid var(--gold); border-radius: 12px; padding: 12px; margin-bottom: 12px; background: #fffdf8; }
   #modal { position: fixed; inset: 0; background: rgba(40,10,12,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
-  #modal .box { background: var(--paper); border: 2px solid var(--gold); border-radius: 16px; padding: 22px; max-width: 480px; width: 100%; }
+  #modal .box { background: var(--paper); border: 2px solid var(--gold); border-radius: 16px; padding: 22px; max-width: 480px; width: 100%; max-height: calc(100vh - 32px); overflow: auto; }
+  #modal .box:has(.pform) { max-width: 640px; }
   #modal h3 { margin: 0 0 10px; font: 800 19px Cinzel, serif; color: var(--maroon); }
   #modal ul { padding-left: 20px; margin: 8px 0 14px; } #modal .acts { flex-direction: column; } #modal .acts button { width: 100%; }
   .drop { display: block; border: 2px dashed var(--gold); border-radius: 14px; padding: 26px; text-align: center; background: #fffdf8; cursor: pointer; }
@@ -206,6 +220,7 @@
   .tdt td.gs { border-left: 2px solid #ecdcc0; }
   .tdt input[type=time] { padding: 6px 8px; font-size: 14px; width: auto; }
   .tdt td.st { font-size: 13px; min-width: 150px; white-space: normal; }
+  .tdt select { padding: 6px 8px; font-size: 13px; max-width: 230px; }
   .tdt tr.dirty td { background: #fff8e6; }
   .tadd { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #fbf5ea; border-top: 1px solid var(--line); }
   .tadd select { max-width: 320px; } .btnlink { text-decoration: none; display: inline-block; padding: 6px 12px; border: 1px solid var(--maroon); border-radius: 10px; color: var(--maroon); font-weight: 700; }
@@ -228,10 +243,11 @@
   </header>
   <nav class="nav">
     <div class="ng"><span>Start</span><div><button id="t-home" class="active" onclick="tab('home')">🏠 Home</button></div></div>
-    <div class="ng"><span>QR passes</span><div><button id="t-list" onclick="tab('list')">Students</button><button id="t-upload" onclick="tab('upload')">Upload sheet</button><button id="t-find" onclick="tab('find')">Find student</button></div></div>
+    <div class="ng"><span>QR passes</span><div><button id="t-list" onclick="tab('list')">Students</button><button id="t-people" onclick="tab('people')">✏ Participants</button><button id="t-upload" onclick="tab('upload')">Upload sheet</button><button id="t-find" onclick="tab('find')">Find student</button></div></div>
+    <div class="ng"><span>Finals</span><div><button id="t-finals" onclick="tab('finals')">🏆 Finalists</button></div></div>
     <div class="ng"><span>Event day</span><div><button id="t-live" onclick="tab('live')">📊 Live overview</button><button id="t-ctrl" onclick="tab('ctrl')">🎛 Event control</button><button id="t-sheets" onclick="tab('sheets')">📋 Event sheets</button><button id="t-heads" onclick="tab('heads')">👥 Event heads</button><button id="t-times" onclick="tab('times')">Scanner times</button><button id="t-groups" onclick="tab('groups')">Group events</button></div></div>
     <div class="ng"><span>Data</span><div><button id="t-reports" onclick="tab('reports')">📈 Reports</button></div></div>
-    <div class="ng"><span>Setup</span><div><button id="t-check" onclick="tab('check')">Check data</button></div></div>
+    <div class="ng"><span>Setup</span><div><button id="t-codes" onclick="tab('codes')">🏷 Departments &amp; codes</button><button id="t-check" onclick="tab('check')">Check data</button></div></div>
   </nav>
 
   <div class="stats">
@@ -267,7 +283,10 @@
       <div class="tile" onclick="tab('ctrl')"><div class="ic">🎛</div><b>Event control</b><small>Run any event's sheet from here: attendance, Perf. No., didn't come, and the anchor's order.</small></div>
       <div class="tile" onclick="tab('sheets')"><div class="ic">📋</div><b>Event sheets</b><small>Download who registered, who scanned their QR and where.</small></div>
       <div class="tile" onclick="tab('list')"><div class="ic">✉</div><b>QR passes</b><small>Upload the registrations and email QR passes.</small></div>
-      <div class="tile" onclick="tab('times')"><div class="ic">⏰</div><b>Scanner times</b><small>When each event's scanner opens and closes; exemptions.</small></div>
+      <div class="tile" onclick="tab('times')"><div class="ic">⏰</div><b>Scanner times</b><small>The time table: every semi-final and final slot, day by day, with its venue.</small></div>
+      <div class="tile" onclick="tab('finals')"><div class="ic">🏆</div><b>Finalists</b><small>After the semi-finals: add finalists, add other colleges, send FINALS passes.</small></div>
+      <div class="tile" onclick="tab('people')"><div class="ic">✏</div><b>Participants</b><small>Add, edit or remove a participant without uploading again.</small></div>
+      <div class="tile" onclick="tab('codes')"><div class="ic">🏷</div><b>Departments &amp; codes</b><small>Team codes of our departments and of other colleges.</small></div>
     </div>
     <div class="card" style="margin-top:14px">
       <h3>Links to share</h3>
@@ -290,7 +309,7 @@
       <div class="toolbar"><select id="lvCat"></select><label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="lvOnly"> Only events with registrations</label>
         <span class="muted" id="lvAgo" style="margin-left:auto;font-size:13px"></span><button class="ghost sm" id="lvRef" type="button">↻</button></div>
       <p class="muted" style="font-size:13px">Updates every 10 seconds. Click a group cell to open that event in Event control.</p>
-      <div class="tablewrap" style="max-height:none"><table class="lv-t"><thead><tr><th>Event</th><th>Scanner</th><th>Group A</th><th>Group B</th></tr></thead><tbody id="lvBody"></tbody></table></div>
+      <div class="tablewrap" style="max-height:none"><table class="lv-t"><thead><tr><th>Event</th><th>Scanner</th><th>Group A</th><th>Group B</th><th>Final</th></tr></thead><tbody id="lvBody"></tbody></table></div>
     </div>
   </div>
 
@@ -435,11 +454,12 @@
   <div id="v-times" hidden>
     <div class="card">
       <h3>Scanner times</h3>
-      <p class="muted" style="margin-top:0">Set the times day by day. Under each day, add the events held that day and fill the <b>Opens</b> and <b>Closes</b> time for <b>Group A</b> and <b>Group B</b> (India time). Leave a group empty if it is not on that day. The scanner for that group works only in its slot. Scanners update within a minute.</p>
+      <p class="muted" style="margin-top:0">The time table, day by day. Each row is one scanner slot: the event, <b>who</b> it is for (Group A or B semi-final, an all-streams semi-final, or the <b>Final</b>), the venue and the time (India time). The scanner for that slot works only between Opens and Closes, and the Desk Manager shows these slots so volunteers pick theirs with one tap.</p>
       <div class="toolbar" style="margin-bottom:10px">
         <span id="tmJump"></span>
         <label style="display:flex;gap:8px;align-items:center;font-weight:600">Events with no time set are
           <select id="noTime"><option value="open">always open</option><option value="closed">closed</option></select></label>
+        <button class="ghost" id="tmLoadTT" type="button">📅 Load the time table</button>
         <button class="gold" id="saveTimes" type="button">💾 Save times</button>
         <button class="ghost" id="reloadTimes" type="button">↻ Reload</button>
         <span id="timesMsg"></span>
@@ -447,6 +467,53 @@
       <div id="tmDays"></div>
       <div id="tmUnset" class="muted" style="font-size:13px;margin-top:12px"></div>
       <p class="muted" style="font-size:13px">“Open now…” opens a closed scanner for a set number of minutes (for example if an event is delayed). Volunteers can also do it from the scanner with the exemption PIN. Every exemption is recorded in the “Scanner Log” sheet.</p>
+    </div>
+  </div>
+
+  <!-- PARTICIPANTS (add / edit / remove) -->
+  <div id="v-people" hidden>
+    <div class="card">
+      <h3>Participants</h3>
+      <p class="muted" style="margin-top:0">Add, edit or remove any of our participants here. Changes are kept even if you upload the form sheet again; a removed participant's QR stops working at once. Participants from other colleges are added in <a href="#" onclick="tab('finals');return false">🏆 Finalists</a>.</p>
+      <div class="toolbar"><input id="ppQ" placeholder="Search name, email, roll no. or code" style="flex:1;min-width:200px">
+        <select id="ppEv"><option value="">All events</option></select><select id="ppCode"><option value="">All codes</option></select>
+        <button class="gold" type="button" id="ppAdd">+ Add participant</button><button class="ghost" type="button" id="ppRef">↻ Reload</button></div>
+      <div id="ppInfo" class="muted" style="font-size:13px;margin:6px 0"></div>
+      <div class="tablewrap"><table><thead><tr><th>Code</th><th>Name</th><th>Email</th><th>Roll No</th><th>Phone</th><th>Events</th><th>QR</th><th></th></tr></thead><tbody id="ppBody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- FINALISTS -->
+  <div id="v-finals" hidden>
+    <div class="card">
+      <h3>🏆 Finalists</h3>
+      <p class="muted" style="margin-top:0">After the semi-finals, pick an event and tick the teams that qualified. Finalists get a new <b>FINALS QR</b> by email; only that QR works at the Finals scanner. Participants from other colleges are added straight into the finals.</p>
+      <div class="toolbar">
+        <select id="fnCat"></select><select id="fnEv"></select>
+        <button class="gold" type="button" id="fnOther">+ Add participant from another college</button>
+        <button class="ghost" type="button" id="fnRef">↻ Reload</button>
+      </div>
+    </div>
+    <div class="fn-grid">
+      <div class="card"><h3 id="fnSfTitle">Semi-final teams</h3><div id="fnSf"></div></div>
+      <div class="card"><h3 id="fnFTitle">Finalists</h3><div id="fnF"></div></div>
+    </div>
+    <div class="card">
+      <h3>FINALS passes</h3>
+      <div class="toolbar"><span id="fnMailInfo" class="muted"></span><span class="sp" style="flex:1"></span>
+        <button class="gold" type="button" id="fnSendNew">✉ Send FINALS passes not sent yet</button></div>
+      <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Ticket</th><th>Code</th><th>Name</th><th>From</th><th>Email (QR goes to)</th><th>Final events</th><th>Sent</th><th></th></tr></thead><tbody id="fnAll"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- DEPARTMENTS & CODES -->
+  <div id="v-codes" hidden>
+    <div class="card">
+      <h3>🏷 Departments &amp; codes</h3>
+      <p class="muted" style="margin-top:0">One list for our departments (Group A / Group B) and other colleges. <b>Name in the form</b> must match how the department is written in the Google Form (for colleges, the college name). The <b>code</b> is what volunteers, the anchor and the marks sheets see.</p>
+      <div class="toolbar"><button class="ghost" type="button" id="cdAdd">+ Add a row</button><button class="ghost" type="button" id="cdAddCol">+ Add a college</button>
+        <span class="sp" style="flex:1"></span><span id="cdMsg"></span><button class="gold" type="button" id="cdSave">💾 Save codes</button></div>
+      <div class="tablewrap"><table id="cdT"><thead><tr><th>Name in the form</th><th>Name shown</th><th>Code</th><th>Group</th><th></th></tr></thead><tbody id="cdBody"></tbody></table></div>
     </div>
   </div>
 
@@ -488,10 +555,10 @@ $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
   try {
     const c = await api({ action: 'check', events: CFG_EVENTS });
-    if (c.version !== undefined && c.version < 26) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    if (c.version !== undefined && c.version < 27) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
     try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
-    applyCheck(c); loadStudents(); loadSender(); tab('home');
+    applyCheck(c); await loadCodes(); loadStudents(); loadSender(); tab('home');
   } catch (e) { $('loginErr').textContent = e.message; }
 };
 $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
@@ -514,7 +581,10 @@ function tab(t) {
   if (t === 'reports') rpInit();
   if (t === 'heads') headsInit();
   if (t === 'ctrl') ecInit();
-  ['home', 'list', 'upload', 'find', 'live', 'ctrl', 'sheets', 'heads', 'groups', 'times', 'check', 'reports'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
+  if (t === 'people') ppInit();
+  if (t === 'finals') fnInit();
+  if (t === 'codes') cdInit();
+  ['home', 'list', 'people', 'upload', 'find', 'finals', 'live', 'ctrl', 'sheets', 'heads', 'groups', 'times', 'codes', 'check', 'reports'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
   window.scrollTo(0, 0);
 }
 
@@ -816,8 +886,9 @@ const fT = t => new Date(t).toLocaleString('en-IN', Object.assign({ hour: 'numer
 const fD = t => new Date(t).toLocaleString('en-IN', Object.assign({ day: 'numeric', month: 'short' }, tz));
 const nk = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
 /* time slot + exemption of one event for one group (an old save without a group counts for both) */
-const slotOf = (S, ev, g) => S && S.events ? (S.events[nk(ev) + '|' + g] || S.events[nk(ev)]) : null;
-const exOf = (S, ev, g) => S && S.exempt ? (S.exempt[nk(ev) + '|' + g] || S.exempt[nk(ev)]) : null;
+/* same rules as the server: a Group A / B scanner also uses the event's all-streams (AB) slot */
+const slotOf = (S, ev, g) => !S || !S.events ? null : S.events[nk(ev) + '|' + g] || ((g === 'A' || g === 'B') ? S.events[nk(ev) + '|AB'] : null) || (g !== 'F' ? S.events[nk(ev)] : null);
+const exOf = (S, ev, g) => !S || !S.exempt ? null : S.exempt[nk(ev) + '|' + g] || ((g === 'A' || g === 'B') ? S.exempt[nk(ev) + '|AB'] : null) || (g !== 'F' ? S.exempt[nk(ev)] : null);
 const DAYN = ['', '21 Dec', '22 Dec', '23 Dec'];
 const dayTxt = e => e && e.day ? 'Day ' + e.day : (e && e.openAt ? fD(e.openAt) : '');
 async function loadTimes() {
@@ -832,75 +903,75 @@ function stateOf(name, g) {
   if (now > e.closeAt) return '<span class="st-closed">🔒 closed</span>';
   return `<span class="st-open">🟢 open till ${fT(e.closeAt)}</span>`;
 }
-function drawTimes() {
+const SLOT_G = [['A', 'Group A · semi-final'], ['B', 'Group B · semi-final'], ['AB', 'Group A + B together · semi-final'], ['F', 'Final']];
+const VENUE_LIST = (F.VENUES || []).map(v => v.name || v);
+function drawTimes(slots) {
   $('noTime').value = SCH.noTime;
   const days = SCH.days || ['2026-12-21', '2026-12-22', '2026-12-23'];
-  const dayOfSlot = e => e ? (e.day ? Number(e.day) : days.indexOf(e.date) + 1) : 0;
-  const catOrder = n => { const e = F.EVENTS.find(x => x.name === n); return (F.CATEGORIES || []).indexOf(e && e.category) * 1000 + F.EVENTS.indexOf(e); };
-  $('tmJump').innerHTML = days.map((d, i) => `<a href="#tmDay${i + 1}" class="ghost sm btnlink" onclick="document.getElementById('tmDay${i + 1}').scrollIntoView({behavior:'smooth'});return false">Day ${i + 1}</a>`).join(' ');
+  const list = slots || Object.values(SCH.events || {}).map(e => ({ name: e.name, group: e.group || 'A', day: e.day || (days.indexOf(e.date) + 1), open: e.open, close: e.close, venue: e.venue || '' }));
+  const evOrder = n => F.EVENTS.findIndex(e => e.name === n);
+  $('tmJump').innerHTML = days.map((d, i) => `<a href="#tmDay${i + 1}" class="btnlink" onclick="document.getElementById('tmDay${i + 1}').scrollIntoView({behavior:'smooth'});return false">Day ${i + 1}</a>`).join(' ');
   $('tmDays').innerHTML = days.map((d, i) => {
     const n = i + 1, wd = new Date(d + 'T12:00:00+05:30').toLocaleString('en-IN', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, tz));
-    const evs = F.EVENTS.map(e => e.name).filter(name => GRPS.some(g => dayOfSlot(slotOf(SCH, name, g)) === n)).sort((x, y) => catOrder(x) - catOrder(y));
+    const mine = list.filter(x => Number(x.day) === n).sort((a, b) => String(a.open).localeCompare(String(b.open)) || evOrder(a.name) - evOrder(b.name));
     return `<div class="tday" id="tmDay${n}" data-day="${n}">
-      <div class="tday-h"><b>Day ${n}</b><span>${esc(wd)}</span><small class="cnt"></small></div>
-      <div class="tablewrap" style="max-height:none"><table class="tdt">
-        <thead><tr><th rowspan="2">Event</th>${GRPS.map(g => `<th colspan="3" class="gh">Group ${esc(g)}</th>`).join('')}<th rowspan="2"></th></tr>
-        <tr>${GRPS.map(() => '<th>Opens</th><th>Closes</th><th>Scanner now</th>').join('')}</tr></thead>
-        <tbody>${evs.map(name => tmRow(name, n, dayOfSlot)).join('')}</tbody></table></div>
-      <div class="tadd"><select class="addEv"></select><button class="ghost sm" type="button" data-add="${n}">+ Add event to Day ${n}</button></div>
+      <div class="tday-h"><b>Day ${n}</b><span>${esc(wd)}</span><small class="cnt">${mine.length} slot${mine.length === 1 ? '' : 's'}</small></div>
+      <div class="tablewrap" style="max-height:none"><table class="tdt"><thead><tr><th>Event</th><th>For</th><th>Venue</th><th>Opens</th><th>Closes</th><th>Scanner now</th><th></th></tr></thead>
+        <tbody>${mine.map(x => tmRow(x, !slots)).join('')}</tbody></table></div>
+      <div class="tadd"><button class="ghost sm" type="button" data-add="${n}">+ Add a slot to Day ${n}</button></div>
     </div>`;
   }).join('');
-  tmRefreshPickers();
-  $('timesMsg').textContent = '';
+  tmSummary();
+  if (!slots) $('timesMsg').textContent = '';
 }
-function tmRow(name, n, dayOfSlot) {
-  const e = F.EVENTS.find(x => x.name === name) || {};
-  return `<tr data-n="${esc(name)}"><td><b>${esc(name)}</b><br><small class="muted">${esc(e.category || '')}</small></td>` +
-    GRPS.map(g => {
-      const s = slotOf(SCH, name, g), mine = s && dayOfSlot && dayOfSlot(s) === n, x = exOf(SCH, name, g), live = x && Date.now() + SSKEW < x.until;
-      return `<td class="gs"><input type="time" class="o" data-g="${esc(g)}" value="${mine ? esc(s.open || '') : ''}"></td>
-        <td><input type="time" class="c" data-g="${esc(g)}" value="${mine ? esc(s.close || '') : ''}"></td>
-        <td class="st">${mine ? stateOf(name, g) : ''}${mine || live ? '<br>' + (live ? `<small>${esc(x.by)}: ${esc(x.reason)}</small> <button class="ghost sm" type="button" data-end="${esc(name)}" data-g="${esc(g)}">End</button>`
-          : `<button class="ghost sm" type="button" data-ex="${esc(name)}" data-g="${esc(g)}">Open now…</button>`) : ''}</td>`;
-    }).join('') + `<td><button class="ghost sm" type="button" data-del="1" title="Remove from this day">✕</button></td></tr>`;
+function tmRow(x, saved) {
+  const evOpts = CATLIST.map(c => `<optgroup label="${esc(c)}">${F.EVENTS.filter(e => e.category === c).map(e => `<option${e.name === x.name ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('');
+  const vOpts = '<option value="">—</option>' + VENUE_LIST.concat(x.venue && !VENUE_LIST.includes(x.venue) ? [x.venue] : []).map(v => `<option${v === x.venue ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  const g = x.group || 'A', st = saved && x.name ? stateOf(x.name, g) : '', ex = saved && x.name ? exOf(SCH, x.name, g) : null, live = ex && Date.now() + SSKEW < ex.until;
+  return `<tr data-g="${esc(g)}"><td><select class="ev">${x.name ? '' : '<option value="">Choose an event…</option>'}${evOpts}</select></td>
+    <td><select class="gr">${SLOT_G.map(([v, l]) => `<option value="${v}"${v === g ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
+    <td><select class="vn">${vOpts}</select></td>
+    <td><input type="time" class="o" value="${esc(x.open || '')}"></td><td><input type="time" class="c" value="${esc(x.close || '')}"></td>
+    <td class="st">${st}${saved && x.name ? '<br>' + (live ? `<small>${esc(ex.by)}: ${esc(ex.reason)}</small> <button class="ghost sm" type="button" data-end="${esc(x.name)}" data-g="${esc(g)}">End</button>`
+        : `<button class="ghost sm" type="button" data-ex="${esc(x.name)}" data-g="${esc(g)}">Open now…</button>`) : ''}</td>
+    <td><button class="ghost sm" type="button" data-del="1" title="Remove this slot">✕</button></td></tr>`;
 }
-/* the "add event" list of each day shows only events not already on that day */
-function tmRefreshPickers() {
-  document.querySelectorAll('#tmDays .tday').forEach(d => {
-    const have = new Set([...d.querySelectorAll('tr[data-n]')].map(tr => tr.dataset.n));
-    d.querySelector('.cnt').textContent = have.size ? have.size + ' event' + (have.size > 1 ? 's' : '') : 'no events yet';
-    d.querySelector('.addEv').innerHTML = '<option value="">Choose an event…</option>' + (F.CATEGORIES || []).map(c => {
-      const evs = F.EVENTS.filter(e => e.category === c && !have.has(e.name)); if (!evs.length) return '';
-      return `<optgroup label="${esc(c)}">${evs.map(e => `<option>${esc(e.name)}</option>`).join('')}</optgroup>`;
-    }).join('');
-  });
-  // events / groups with no time on any day
-  const set = new Set();
-  document.querySelectorAll('#tmDays tr[data-n]').forEach(tr => tr.querySelectorAll('input.o').forEach(i => { if (i.value || tr.querySelector(`input.c[data-g="${i.dataset.g}"]`).value) set.add(tr.dataset.n + '|' + i.dataset.g); }));
-  const un = F.EVENTS.map(e => ({ n: e.name, gs: GRPS.filter(g => !set.has(e.name + '|' + g)) })).filter(x => x.gs.length);
-  $('tmUnset').innerHTML = un.length ? `<b>No time yet (${un.length}):</b> ` + un.map(x => esc(x.n) + (x.gs.length < GRPS.length ? ' (Group ' + x.gs.join(', ') + ')' : '')).join(' · ') : '✔ Every event has a time for every group.';
+function tmCollect() {
+  const out = [];
+  document.querySelectorAll('#tmDays .tday').forEach(d => d.querySelectorAll('tbody tr').forEach(tr => out.push({
+    day: Number(d.dataset.day), name: tr.querySelector('.ev').value, group: tr.querySelector('.gr').value, venue: tr.querySelector('.vn').value,
+    open: tr.querySelector('.o').value, close: tr.querySelector('.c').value })));
+  return out;
+}
+/* which events still have no semi-final / final slot */
+function tmSummary() {
+  const list = tmCollect(), has = (n, g) => list.some(x => x.name === n && (x.group === g || (g !== 'F' && x.group === 'AB')));
+  const noF = F.EVENTS.filter(e => !has(e.name, 'F')).map(e => e.name);
+  const noSF = F.EVENTS.filter(e => !has(e.name, 'A') && !has(e.name, 'B')).map(e => e.name);
+  $('tmUnset').innerHTML = `<b>${list.length}</b> slot(s) on the page.` +
+    (noF.length ? ` <b>No final slot:</b> ${noF.map(esc).join(' · ')}.` : ' ✔ Every event has a final.') +
+    (noSF.length ? ` <b>No semi-final slot:</b> ${noSF.map(esc).join(' · ')}.` : '');
 }
 function tmDirty(msg) { DIRTY = true; $('timesMsg').innerHTML = '<span class="bad">' + (msg || 'Unsaved changes') + '</span>'; }
-$('tmDays').addEventListener('input', e => { if (e.target.classList.contains('addEv')) return; const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); tmDirty(); tmRefreshPickers(); });
+$('tmDays').addEventListener('input', e => { const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); tmDirty(); tmSummary(); });
+$('tmDays').addEventListener('change', e => { const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); tmDirty(); tmSummary(); });
 $('noTime').onchange = () => tmDirty();
 $('reloadTimes').onclick = () => { if (!DIRTY || confirm('Throw away the unsaved changes?')) loadTimes(); };
+$('tmLoadTT').onclick = () => {
+  const tt = F.TIMETABLE || []; if (!tt.length) { alert('There is no TIMETABLE in config.js.'); return; }
+  if (!confirm(`Put the ${tt.length} slots of the time table on this page?
+
+This replaces what is shown now. Nothing is saved until you press "Save times".`)) return;
+  drawTimes(tt.map(x => Object.assign({}, x))); document.querySelectorAll('#tmDays tbody tr').forEach(tr => tr.classList.add('dirty'));
+  tmDirty('Time table loaded: check it, then press 💾 Save times');
+};
 $('saveTimes').onclick = async () => {
-  const got = {}, clash = [];
-  document.querySelectorAll('#tmDays .tday').forEach(d => {
-    const day = d.dataset.day;
-    d.querySelectorAll('tr[data-n]').forEach(tr => GRPS.forEach(g => {
-      const o = tr.querySelector(`input.o[data-g="${g}"]`).value, c = tr.querySelector(`input.c[data-g="${g}"]`).value;
-      if (!o && !c) return;
-      const k = tr.dataset.n + '|' + g;
-      if (got[k]) { clash.push(`${tr.dataset.n} – Group ${g} (Day ${got[k].day} and Day ${day})`); return; }
-      got[k] = { name: tr.dataset.n, group: g, day, open: o, close: c };
-    }));
-  });
-  if (clash.length) { $('timesMsg').innerHTML = '<span class="bad">Not saved. A group can have only one day: ' + esc(clash.join('; ')) + '</span>'; return; }
-  const events = [];
-  F.EVENTS.forEach(e => GRPS.forEach(g => events.push(got[e.name + '|' + g] || { name: e.name, group: g, day: '', open: '', close: '' })));
+  const slots = tmCollect(), seen = {}, clash = [];
+  slots.forEach(x => { const k = x.name + '|' + x.group; if (seen[k]) clash.push(`${x.name} – ${SLOT_G.find(g => g[0] === x.group)[1]} (Day ${seen[k]} and Day ${x.day})`); seen[k] = x.day; });
+  if (slots.some(x => !x.name)) { $('timesMsg').innerHTML = '<span class="bad">Not saved: choose the event in every row (or remove the empty row).</span>'; return; }
+  if (clash.length) { $('timesMsg').innerHTML = '<span class="bad">Not saved. Each event can have only one slot per group / final: ' + esc(clash.join('; ')) + '</span>'; return; }
   $('saveTimes').disabled = true; $('timesMsg').textContent = 'Saving…';
-  try { const r = await api({ action: 'setSchedule', events, noTime: $('noTime').value }); SCH = r.schedule; SSKEW = SCH.now - Date.now(); DIRTY = false; drawTimes();
+  try { const r = await api({ action: 'setSchedule', slots, noTime: $('noTime').value }); SCH = r.schedule; SSKEW = SCH.now - Date.now(); DIRTY = false; drawTimes();
         $('timesMsg').innerHTML = '<span class="ok">✔ Saved. Scanners pick this up within a minute.</span>'; }
   catch (e) { $('timesMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
   $('saveTimes').disabled = false;
@@ -908,20 +979,18 @@ $('saveTimes').onclick = async () => {
 $('tmDays').addEventListener('click', async e => {
   const t = e.target;
   if (t.dataset.add) {
-    const d = t.closest('.tday'), name = d.querySelector('.addEv').value; if (!name) return;
-    d.querySelector('tbody').insertAdjacentHTML('beforeend', tmRow(name, Number(t.dataset.add), null));
-    const tr = d.querySelector('tbody').lastElementChild; tr.classList.add('dirty'); tr.querySelector('input').focus();
-    tmDirty(); tmRefreshPickers(); return;
+    const d = t.closest('.tday'); d.querySelector('tbody').insertAdjacentHTML('beforeend', tmRow({ name: '', group: 'A', venue: '', open: '', close: '' }, false));
+    d.querySelector('tbody').lastElementChild.classList.add('dirty'); tmDirty(); tmSummary(); return;
   }
-  if (t.dataset.del) { const tr = t.closest('tr'); if (confirm('Remove ' + tr.dataset.n + ' from this day?')) { tr.remove(); tmDirty(); tmRefreshPickers(); } return; }
+  if (t.dataset.del) { const tr = t.closest('tr'); if (confirm('Remove this slot?')) { tr.remove(); tmDirty(); tmSummary(); } return; }
   const ex = t.dataset.ex, end = t.dataset.end, g = t.dataset.g || '';
   if (!ex && !end) return;
   if (DIRTY && !confirm('You have unsaved time changes. They will be lost if you continue. Continue?')) return;
   try {
     let r;
-    if (end) { if (!confirm('End the exemption for ' + end + ' (Group ' + g + ')?')) return; r = await api({ action: 'exempt', event: end, group: g, end: true, gate: 'Admin' }); }
+    if (end) { if (!confirm('End the exemption for ' + end + ' (' + glbl(g) + ')?')) return; r = await api({ action: 'exempt', event: end, group: g, end: true, gate: 'Admin' }); }
     else {
-      const reason = prompt('Reason for opening ' + ex + ' (Group ' + g + ') now (e.g. "event delayed"):'); if (!reason || !reason.trim()) return;
+      const reason = prompt('Reason for opening ' + ex + ' (' + glbl(g) + ') now (e.g. "event delayed"):'); if (!reason || !reason.trim()) return;
       const minutes = prompt('Open for how many minutes? (5 to 240)', '30'); if (!minutes) return;
       try { r = await api({ action: 'exempt', event: ex, group: g, minutes: Number(minutes), reason, epin: PIN, gate: 'Admin' }); }
       catch (err) { if (!/exemption PIN/.test(err.message)) throw err;
@@ -940,7 +1009,10 @@ $('uAdmin').textContent = urlOf('admin.html'); $('uAnchor').textContent = urlOf(
 function copyLink(id) { const t = $(id).textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('Copied:\n' + t), () => prompt('Copy this link:', t)); }
 
 /* ---------- shared helpers for sheets + judging ---------- */
-const DIV = F.DIVISIONS || [], GRPS = [...new Set(DIV.map(d => d.group))];
+let DIV = (F.DIVISIONS || []).slice();   // replaced by the codes saved on the server (Departments & codes tab)
+const GRPS = ['A', 'B'];
+const glbl = g => g === 'F' ? 'Finals' : g === 'AB' ? 'Group A + B' : 'Group ' + g;
+async function loadCodes() { try { const r = await api({ action: 'codes' }); if (r.divisions && r.divisions.length) DIV = r.divisions; } catch (_) {} }
 const divOf = dept => DIV.find(d => nk(d.dept) === nk(dept) || nk(d.name) === nk(dept) || nk(d.code) === nk(dept)) || null;
 const catOf2 = ev => (F.EVENTS.find(e => nk(e.name) === nk(ev)) || {}).category || '';
 const CATLIST = F.CATEGORIES || [...new Set(F.EVENTS.map(e => e.category))];
@@ -959,7 +1031,7 @@ function esInit() {
   if (!esInit.done) {
     $('esCat').innerHTML = '<option value="">All categories</option>' + CATLIST.map(c => `<option>${esc(c)}</option>`).join('');
     fillEv($('esCat'), $('esEv'), true);
-    $('esGrp').innerHTML = '<option value="">Both groups</option>' + GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('');
+    $('esGrp').innerHTML = '<option value="">Both groups (semi-finals)</option>' + GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('') + '<option value="F">Finals</option>';
     $('esCat').onchange = () => { fillEv($('esCat'), $('esEv'), true); esRender(); };
     $('esEv').onchange = $('esGrp').onchange = esRender;
     $('esLoad').onclick = esLoad; $('esXlsx').onclick = esXlsx; $('esPrint').onclick = esPrint; $('esMarks').onclick = esMarks;
@@ -977,13 +1049,14 @@ function esRows() {
   if (!ESDATA) return [];
   const ev = $('esEv').value, cat = $('esCat').value, g = $('esGrp').value, out = [];
   ESDATA.rows.forEach(r => {
-    const d = divOf(r.department);
+    if ((g === 'F') !== (r.round === 'F')) return;   // semi-finals or finals
+    const d = divOf(r.code || r.department);
     r.events.forEach(e => {
       const c = catOf2(e.event);
       if (ev ? nk(e.event) !== nk(ev) : (cat && c !== cat)) return;
-      if (g && (!d || d.group !== g)) return;
+      if (g && g !== 'F' && (!d || d.group !== g)) return;
       const s = (e.scanned || [])[0] || {};
-      out.push([e.event, c, d ? 'Group ' + d.group : '', d ? d.code : '', r.name, r.roll || '', r.events.map(x => x.event).join(', '),
+      out.push([e.event, c, r.round === 'F' ? 'Finals' : d ? 'Group ' + d.group : '', r.code || (d ? d.code : ''), r.name, r.roll || '', r.events.map(x => x.event).join(', '),
                 s.by || '', s.venue || '', s.time || '', e.scans ? 'Came' + (e.scans > 1 ? ' (' + e.scans + ' scans)' : '') : e.absent ? "Didn't come" : 'Not scanned']);
     });
   });
@@ -1032,12 +1105,14 @@ function esMarks() {
   const pages = grps.map((g, i) => {
     const sc = slotOf(ESDATA.schedule, ev, g);
     const by = {};
-    ESDATA.rows.forEach(r => { const d = divOf(r.department); if (!d || d.group !== g) return;
+    ESDATA.rows.forEach(r => {
+      if ((g === 'F') !== (r.round === 'F')) return;
+      const d = divOf(r.code || r.department), code = r.code || (d && d.code); if (!code || (g !== 'F' && (!d || d.group !== g))) return;
       const e = r.events.find(x => nk(x.event) === nk(ev)); if (!e) return;
-      (by[d.code] = by[d.code] || []).push(e); });
-    const teams = Object.keys(by).map(code => ({ code, perf: (ESDATA.perf || {})[nk(ev) + '|' + g + '|' + code] || '',
-      note: by[code].every(e => !e.scans && e.absent) ? "Didn't come" : '' }));
-    return marksSheetHtml({ event: ev, category: cat, group: g, teams, newPage: i > 0,
+      (by[code] = by[code] || []).push(e); });
+    const pk = code => (ESDATA.perf || {})[nk(ev) + '|' + g + '|' + code] || (g !== 'F' ? (ESDATA.perf || {})[nk(ev) + '|AB|' + code] : '') || '';
+    const teams = Object.keys(by).map(code => ({ code, perf: pk(code), note: by[code].every(e => !e.scans && e.absent) ? "Didn't come" : '' }));
+    return marksSheetHtml({ event: ev, category: cat, group: g, groupLabel: glbl(g).toUpperCase(), teams, newPage: i > 0,
       date: sc && sc.openAt ? (sc.day ? 'Day ' + sc.day + ' · ' : '') + new Date(sc.openAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }) : '',
       time: sc && sc.openAt ? fT(sc.openAt) + ' to ' + fT(sc.closeAt) : '' });
   });
@@ -1084,32 +1159,41 @@ async function lvLoad() {
   try { LV = await api({ action: 'overview' }); LVAT = Date.now(); lvRender(); }
   catch (e) { $('lvAgo').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
 }
+/* the teams of an event for one scanner group: A, B, AB (both groups) or F (the final) */
+function divsFor(ev, g, data) {
+  if (g === 'F') return ((data.fteams || {})[nk(ev)] || []).map(c => divOf(c) || { code: c, dept: c, name: c, group: '' });
+  return DIV.filter(d => g === 'AB' ? ['A', 'B'].includes(d.group) : d.group === g);
+}
 function teamStats(ev, g, data) {
   let reg = 0, came = 0, abs = 0, rep = 0, teams = 0, perf = 0;
-  DIV.filter(d => d.group === g).forEach(d => {
-    const k = nk(ev) + '|' + nk(d.dept), r = data.reg[k] || 0, c = data.came[k] || 0;
+  divsFor(ev, g, data).forEach(d => {
+    const k = g === 'F' ? 'F|' + nk(ev) + '|' + d.code : nk(ev) + '|' + nk(d.dept), r = data.reg[k] || 0, c = data.came[k] || 0;
     reg += r; came += c; abs += data.abs[k] || 0; if (r) teams++; if (c) rep++;
-    if (data.perf[nk(ev) + '|' + g + '|' + d.code]) perf++;
+    if (data.perf[nk(ev) + '|' + g + '|' + d.code] || (g !== 'F' && data.perf[nk(ev) + '|AB|' + d.code])) perf++;
   });
   return { reg, came, abs, rep, teams, perf };
 }
 function lvCell(ev, g) {
   const s = teamStats(ev, g, LV);
   if (!s.reg) return `<div class="lvc muted" data-ev="${esc(ev)}" data-g="${esc(g)}">—</div>`;
-  return `<div class="lvc" data-ev="${esc(ev)}" data-g="${esc(g)}"><div class="n"><b>${s.reg}</b> reg · <span class="ok">${s.came} came</span>${s.abs ? ` · <span class="bad">${s.abs} absent</span>` : ''}</div>
+  return `<div class="lvc" data-ev="${esc(ev)}" data-g="${esc(g)}"><div class="n"><b>${s.reg}</b> ${g === 'F' ? 'finalists' : 'reg'} · <span class="ok">${s.came} came</span>${s.abs ? ` · <span class="bad">${s.abs} absent</span>` : ''}</div>
     <span class="chip ${s.rep ? (s.rep === s.teams ? 'g' : 'y') : 'n'}">${s.rep}/${s.teams} teams reported</span>
     <span class="chip ${s.perf ? 'b' : 'n'}">${s.perf} Perf. No.</span></div>`;
 }
 function lvRender() {
   if (!LV) return;
-  const cat = $('lvCat').value, only = $('lvOnly').checked;
+  const cat = $('lvCat').value, only = $('lvOnly').checked, ev3 = ['A', 'B', 'F'];
   let html = '';
   CATLIST.filter(c => !cat || c === cat).forEach(c => {
-    const evs = F.EVENTS.filter(e => e.category === c).filter(e => !only || GRPS.some(g => teamStats(e.name, g, LV).reg));
+    const evs = F.EVENTS.filter(e => e.category === c).filter(e => !only || ev3.some(g => teamStats(e.name, g, LV).reg));
     if (!evs.length) return;
-    html += `<tr class="catrow"><td colspan="4">${esc(c)}</td></tr>` + evs.map(e => `<tr><td class="ev"><b>${esc(e.name)}</b></td><td>${GRPS.map(g => `<div class="gchip"><b>${esc(g)}</b> ${gateChip(e.name, LV.schedule, g)}</div>`).join('')}</td>${['A', 'B'].map(g => `<td>${GRPS.includes(g) ? lvCell(e.name, g) : ''}</td>`).join('')}</tr>`).join('');
+    html += `<tr class="catrow"><td colspan="5">${esc(c)}</td></tr>` + evs.map(e => {
+      const sl = ['A', 'B', 'AB', 'F'].filter(g => LV.schedule && LV.schedule.events && LV.schedule.events[nk(e.name) + '|' + g]);
+      const gs = sl.length ? sl : ['A', 'B'];
+      return `<tr><td class="ev"><b>${esc(e.name)}</b></td><td>${gs.map(g => `<div class="gchip"><b>${g === 'AB' ? 'A+B' : g === 'F' ? 'Final' : esc(g)}</b> ${gateChip(e.name, LV.schedule, g)}</div>`).join('')}</td>${ev3.map(g => `<td>${lvCell(e.name, g)}</td>`).join('')}</tr>`;
+    }).join('');
   });
-  $('lvBody').innerHTML = html || '<tr><td colspan="4" class="muted">No events match.</td></tr>';
+  $('lvBody').innerHTML = html || '<tr><td colspan="5" class="muted">No events match.</td></tr>';
 }
 
 /* ---------- event control: run any event's sheet from here ---------- */
@@ -1119,7 +1203,7 @@ function ecSetup() {
   if (ecSetup.done) return;
   $('ecCat').innerHTML = CATLIST.map(c => `<option>${esc(c)}</option>`).join('');
   fillEv($('ecCat'), $('ecEv'), false);
-  $('ecGrp').innerHTML = GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('');
+  $('ecGrp').innerHTML = [['A', 'Group A'], ['B', 'Group B'], ['AB', 'Group A + B together (SF)'], ['F', 'Finals']].map(([g, l]) => `<option value="${g}">${l}</option>`).join('');
   $('ecCat').onchange = () => { fillEv($('ecCat'), $('ecEv'), false); ecOpen.clear(); ecRender(); };
   $('ecEv').onchange = $('ecGrp').onchange = () => { ecOpen.clear(); ecRender(); };
   $('ecRef').onclick = () => ecLoad();
@@ -1143,10 +1227,14 @@ async function ecLoad(quiet) {
 }
 const ecEv = () => $('ecEv').value, ecG = () => $('ecGrp').value;
 const ecPerfKey = code => nk(ecEv()) + '|' + ecG() + '|' + code;
+const ecRound = () => ecG() === 'F' ? 'F' : 'SF';
+const rcode = r => r.code || (divOf(r.department) || {}).code || '';
 function ecTeams() {
   const ev = ecEv(), g = ecG();
-  const reg = EC.rows.filter(r => r.events.some(x => nk(x.event) === nk(ev)));
-  return DIV.filter(d => d.group === g).map(d => ({ d, members: reg.filter(r => { const x = divOf(r.department); return x && x.code === d.code; }).sort((a, b) => a.name.localeCompare(b.name)) }));
+  const reg = EC.rows.filter(r => (r.round || 'SF') === ecRound() && r.events.some(x => nk(x.event) === nk(ev)));
+  const divs = g === 'F' ? [...new Set(reg.map(rcode))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(c => divOf(c) || { code: c, name: c, dept: c })
+                         : DIV.filter(d => g === 'AB' ? ['A', 'B'].includes(d.group) : d.group === g);
+  return divs.map(d => ({ d, members: reg.filter(r => rcode(r) === d.code).sort((a, b) => a.name.localeCompare(b.name)) }));
 }
 function ecState(r) {
   const e = r.events.find(x => nk(x.event) === nk(ecEv())) || {};
@@ -1158,7 +1246,7 @@ function ecRender(force) {
   if (!EC) return;
   if (!force && document.activeElement && document.activeElement.classList.contains('ecperf')) return;
   const teams = ecTeams(), g = ecG();
-  $('ecTitle').innerHTML = `${esc(ecEv())} · <span class="gbadge" style="background:var(--maroon);color:#f3dfae;padding:1px 8px;border-radius:8px">GROUP ${esc(g)}</span> ${gateChip(ecEv(), EC.schedule, g)}`;
+  $('ecTitle').innerHTML = `${esc(ecEv())} · <span class="gbadge" style="background:var(--maroon);color:#f3dfae;padding:1px 8px;border-radius:8px">${esc(glbl(g).toUpperCase())}</span> ${gateChip(ecEv(), EC.schedule, g)}`;
   let reg = 0, came = 0, abs = 0, rep = 0;
   teams.forEach(t => { const st = t.members.map(ecState); reg += st.length; const c = st.filter(x => x.s === 'came').length; came += c; abs += st.filter(x => x.s === 'abs').length; if (c) rep++; });
   $('ecStats').innerHTML = `<div><b>${rep}/${teams.length}</b>Teams reported</div><div><b>${reg}</b>Registered</div><div><b style="color:#1d6b34">${came}</b>Came</div><div><b style="color:#9b1c1c">${abs}</b>Didn't come</div><div><b>${reg - came - abs}</b>Not yet</div>`;
@@ -1189,14 +1277,15 @@ async function ecAct(body, okMsg) {
 function ecClick(e) {
   const b = e.target;
   if (b.dataset.in) {
-    const r = EC.rows.find(x => x.email === b.dataset.em);
+    const r = EC.rows.find(x => x.email === b.dataset.em && (x.round || 'SF') === ecRound());
     if (!confirm('Check in ' + (r ? r.name : b.dataset.in) + ' for ' + ecEv() + '?\nOnly if you have checked them in person.')) return;
-    return ecAct({ action: 'checkin', code: b.dataset.in, event: ecEv(), category: catOf2(ecEv()), gate: 'Admin', venue: 'Admin', at: Date.now(), group: ecG(), groupDepts: DIV.filter(d => d.group === ecG()).map(d => d.dept) },
+    return ecAct({ action: 'checkin', code: b.dataset.in, event: ecEv(), category: catOf2(ecEv()), gate: 'Admin', venue: 'Admin', at: Date.now(), group: ecG(),
+                   groupDepts: ecG() === 'F' ? [] : DIV.filter(d => ecG() === 'AB' ? ['A', 'B'].includes(d.group) : d.group === ecG()).map(d => d.dept) },
       r => { if (r.status !== 'admitted') alert(r.status === 'closed' ? 'The scanner for this event is closed right now. Open it with an exemption in Scanner times.' : r.status === 'already' ? 'Already entered.' : r.status === 'wrong_group' ? 'This student is in the other group.' : r.status === 'not_registered' ? 'Not registered for this event.' : 'Result: ' + r.status); });
   }
-  if (b.dataset.no) { if (confirm("Mark as DIDN'T COME for " + ecEv() + '?')) ecAct({ action: 'absent', event: ecEv(), category: catOf2(ecEv()), emails: [b.dataset.no], gate: 'Admin' }); return; }
-  if (b.dataset.undo) { if (confirm('Undo this check-in?')) ecAct({ action: 'undo', email: b.dataset.undo, event: ecEv() }); return; }
-  if (b.dataset.unabs) { ecAct({ action: 'absent', event: ecEv(), category: catOf2(ecEv()), emails: [b.dataset.unabs], undo: true }); return; }
+  if (b.dataset.no) { if (confirm("Mark as DIDN'T COME for " + ecEv() + '?')) ecAct({ action: 'absent', group: ecG(), event: ecEv(), category: catOf2(ecEv()), emails: [b.dataset.no], gate: 'Admin' }); return; }
+  if (b.dataset.undo) { if (confirm('Undo this check-in?')) ecAct({ action: 'undo', group: ecG(), email: b.dataset.undo, event: ecEv() }); return; }
+  if (b.dataset.unabs) { ecAct({ action: 'absent', group: ecG(), event: ecEv(), category: catOf2(ecEv()), emails: [b.dataset.unabs], undo: true }); return; }
   if (b.closest('label') || b.tagName === 'INPUT') return;
   const h = b.closest('.eteam-h'); if (h) { const c = h.dataset.team; ecOpen.has(c) ? ecOpen.delete(c) : ecOpen.add(c); ecRender(); }
 }
@@ -1248,7 +1337,7 @@ function rpInit() {
     $('rpTypes').innerHTML = Object.entries(RP_TYPES).map(([k, x]) => `<button type="button" data-k="${k}" class="${k === RPTYPE ? 'on' : ''}">${esc(x.t)}<small>${esc(x.d)}</small></button>`).join('');
     $('rpTypes').onclick = e => { const b = e.target.closest('button'); if (!b) return; RPTYPE = b.dataset.k; RPSORT = null; $('rpTypes').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); rpRender(); };
     $('rpCat').innerHTML = '<option value="">All categories</option>' + CATLIST.map(c => `<option>${esc(c)}</option>`).join('');
-    $('rpGrp').innerHTML = '<option value="">Both groups</option>' + GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('');
+    $('rpGrp').innerHTML = '<option value="">Everything</option>' + GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('') + '<option value="Finals">Finals</option>';
     $('rpCode').innerHTML = '<option value="">All codes</option>' + DIV.map(d => `<option value="${esc(d.code)}">${esc(d.code)}</option>`).join('');
     const fillEv = () => { const c = $('rpCat').value, cur = $('rpEv').value; $('rpEv').innerHTML = '<option value="">All events</option>' + F.EVENTS.filter(e => !c || e.category === c).map(e => `<option ${e.name === cur ? 'selected' : ''}>${esc(e.name)}</option>`).join(''); };
     $('rpCat').onchange = () => { fillEv(); rpRender(); };
@@ -1263,7 +1352,7 @@ async function rpLoad() {
   $('rpInfo').textContent = 'Loading…';
   try {
     const [l, s, o] = await Promise.all([api({ action: 'list' }), api({ action: 'students', fresh: true }), api({ action: 'overview' })]);
-    const pass = {}; l.rows.forEach(r => pass[r.email] = r);
+    const pass = {}; l.rows.forEach(r => { if ((r.round || 'SF') === 'SF') pass[r.email] = r; });
     const reg = [], stu = [];
     s.students.forEach(st => {
       const p = pass[st.email], d = divOf(st.department), base = { group: d ? d.group : '', code: d ? d.code : '', department: st.department, name: st.name,
@@ -1271,12 +1360,18 @@ async function rpLoad() {
       st.events.forEach(ev => {
         const e = p && p.events.find(x => nk(x.event) === nk(ev)), sc = e && (e.scanned || [])[0];
         const status = !p ? 'No QR yet' : e && e.scans ? 'Came' : e && e.absent ? "Didn't come" : 'Not scanned';
-        const perf = d ? (o.perf[nk(ev) + '|' + d.group + '|' + d.code] || '') : '';
+        const perf = d ? (o.perf[nk(ev) + '|' + d.group + '|' + d.code] || o.perf[nk(ev) + '|AB|' + d.code] || '') : '';
         reg.push(Object.assign({}, base, { event: ev, category: catOf2(ev), status, checkin: ST(status), scannedBy: sc ? sc.by : '', venue: sc ? sc.venue : '', scanTime: sc ? sc.time : '',
           perf, perfN: parseFloat(perf) || 1e9 }));
       });
       stu.push(Object.assign({}, base, { status: p ? 'Has QR' : 'No QR yet' }));
     });
+    // the finals (our finalists + other colleges)
+    l.rows.filter(r => r.round === 'F').forEach(r => r.events.forEach(e => {
+      const sc = (e.scanned || [])[0], status = e.scans ? 'Came' : e.absent ? "Didn't come" : 'Not scanned', perf = o.perf[nk(e.event) + '|F|' + r.code] || '';
+      reg.push({ group: 'Finals', code: r.code, department: r.department, name: r.name, ticket: r.ticket, roll: r.roll || '', phone: r.phone, email: r.realEmail || '', events: r.events.map(x => x.event).join(', '),
+                 event: e.event, category: catOf2(e.event), status, checkin: ST(status), scannedBy: sc ? sc.by : '', venue: sc ? sc.venue : '', scanTime: sc ? sc.time : '', perf, perfN: parseFloat(perf) || 1e9 });
+    }));
     RP = { reg, stu };
     $('rpInfo').textContent = `${stu.length} students · ${reg.length} registrations · updated ${new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })}`;
     rpRender();
@@ -1451,9 +1546,262 @@ function renderCheck(c) {
     ${unknown.length ? `<div class="warn">⚠ ${unknown.length} event name(s) in the form don't match the event list in config.js, so volunteers can't pick them in the scanner: <b>${unknown.map(([e]) => esc(e)).join(', ')}</b>. Change those names in config.js to match the form exactly.</div>` : '<p class="ok">All form events match the scanner event list 👍</p>'}`;
 }
 
+/* ---------- a form in the pop-up box that stays open until it saves without an error ---------- */
+function formModal(title, body, buttons) {
+  return new Promise(res => {
+    $('mTitle').textContent = title; $('mBody').innerHTML = body + '<div class="err" id="fmErr"></div>';
+    $('mActs').innerHTML = '';
+    buttons.forEach(([label, cls, fn]) => {
+      const b = document.createElement('button'); b.className = cls; b.innerHTML = label; b.type = 'button';
+      b.onclick = async () => {
+        if (!fn) { $('modal').hidden = true; res(null); return; }
+        $('fmErr').textContent = 'Saving…'; [...$('mActs').children].forEach(x => x.disabled = true);
+        try { const r = await fn(); $('modal').hidden = true; res(r); }
+        catch (e) { $('fmErr').textContent = e.message; }
+        [...$('mActs').children].forEach(x => x.disabled = false);
+      };
+      $('mActs').appendChild(b);
+    });
+    $('modal').hidden = false;
+  });
+}
+const evChecks = (chosen, name) => `<div class="evs">${CATLIST.map(c => F.EVENTS.filter(e => e.category === c).map(e =>
+  `<label><input type="checkbox" name="${name}" value="${esc(e.name)}"${(chosen || []).some(x => nk(x) === nk(e.name)) ? ' checked' : ''}> ${esc(e.name)} <small class="muted">${esc(c)}</small></label>`).join('')).join('')}</div>`;
+const checked = name => [...document.querySelectorAll(`#mBody input[name="${name}"]:checked`)].map(x => x.value);
+const fv = id => ($(id) ? $(id).value.trim() : '');
+
+/* ---------- Participants: add / edit / remove (our college) ---------- */
+let PP = [];
+function ppInit() {
+  if (!ppInit.done) {
+    $('ppEv').innerHTML = '<option value="">All events</option>' + F.EVENTS.map(e => `<option>${esc(e.name)}</option>`).join('');
+    $('ppQ').oninput = $('ppEv').onchange = $('ppCode').onchange = ppRender;
+    $('ppRef').onclick = () => ppLoad(true); $('ppAdd').onclick = () => ppForm(null);
+    $('ppBody').onclick = e => { const b = e.target.closest('button'); if (!b) return; const st = PP.find(x => x.email === b.dataset.em); if (b.dataset.act === 'edit') ppForm(st); if (b.dataset.act === 'rm') ppRemove(st); if (b.dataset.act === 'send') ppSend(st); };
+    ppInit.done = true;
+  }
+  $('ppCode').innerHTML = '<option value="">All codes</option>' + DIV.filter(d => d.group !== 'O').map(d => `<option>${esc(d.code)}</option>`).join('');
+  ppLoad();
+}
+async function ppLoad(fresh) {
+  $('ppInfo').textContent = 'Loading…';
+  try { const r = await api({ action: 'people', fresh: !!fresh }); PP = r.students || []; ppRender(); } catch (e) { $('ppInfo').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+}
+function ppRender() {
+  const q = $('ppQ').value.trim().toLowerCase(), ev = $('ppEv').value, code = $('ppCode').value;
+  const list = PP.filter(s => (!q || [s.name, s.email, s.roll, s.code, s.department].join(' ').toLowerCase().includes(q)) && (!ev || s.events.some(e => nk(e) === nk(ev))) && (!code || s.code === code))
+    .sort((a, b) => String(a.code).localeCompare(String(b.code), 'en', { numeric: true }) || a.name.localeCompare(b.name));
+  $('ppInfo').textContent = `${list.length} of ${PP.length} participant(s)` + (PP.some(s => s.edited) ? ` · ${PP.filter(s => s.edited).length} changed here` : '');
+  $('ppBody').innerHTML = list.slice(0, 600).map(s => `<tr><td><b>${esc(s.code || '?')}</b></td><td>${esc(s.name)}${s.edited ? ' <span class="tagF">edited</span>' : ''}<br><small class="muted">${esc(s.department)}</small></td>
+    <td>${esc(s.email)}</td><td>${esc(s.roll || '')}</td><td>${esc(s.phone || '')}</td><td>${s.events.map(esc).join('<br>')}</td>
+    <td>${s.sentOn ? '<span class="ok">✔ ' + esc(s.ticket) + '</span>' + (s.changed ? '<br><small class="bad">changed, resend</small>' : '') : '<span class="muted">not sent</span>'}</td>
+    <td style="white-space:nowrap"><button class="ghost sm" data-act="edit" data-em="${esc(s.email)}">Edit</button> <button class="ghost sm" data-act="send" data-em="${esc(s.email)}">${s.sentOn ? 'Resend' : 'Send'} QR</button> <button class="ghost sm" data-act="rm" data-em="${esc(s.email)}">Remove</button></td></tr>`).join('')
+    || '<tr><td colspan="8" class="muted">No participants match.</td></tr>';
+}
+function ppForm(st) {
+  const depts = DIV.filter(d => d.group === 'A' || d.group === 'B');
+  const cur = st ? st.department : '';
+  const deptOpts = depts.map(d => `<option value="${esc(d.dept)}"${nk(d.dept) === nk(cur) || nk(d.name) === nk(cur) ? ' selected' : ''}>${esc(d.code)} · ${esc(d.name)} (Group ${esc(d.group)})</option>`).join('');
+  const known = !cur || depts.some(d => nk(d.dept) === nk(cur) || nk(d.name) === nk(cur));
+  const body = `<div class="pform"><div class="row2"><div><label>Full name</label><input id="pfName" value="${esc(st ? st.name : '')}"></div>
+      <div><label>Email</label><input id="pfEmail" type="email" value="${esc(st ? st.email : '')}"></div></div>
+    <label>Department / team code</label><select id="pfDept"><option value="">Choose…</option>${deptOpts}${known ? '' : `<option value="${esc(cur)}" selected>${esc(cur)} (not in the code list)</option>`}</select>
+    <div class="row2"><div><label>Roll No</label><input id="pfRoll" value="${esc(st ? st.roll || '' : '')}"></div><div><label>Phone</label><input id="pfPhone" inputmode="tel" value="${esc(st ? st.phone || '' : '')}"></div></div>
+    <label>Events</label>${evChecks(st ? st.events : [], 'pfEv')}
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:12px"><input type="checkbox" id="pfSend" style="width:auto"${st && st.sentOn ? '' : ' checked'}> ${st && st.sentOn ? 'Email the updated pass now (same QR)' : 'Email the QR pass now'}</label>
+    ${st && st.sentOn ? '<p class="muted" style="font-size:12px;margin:6px 0 0">Their QR stays the same. If you change the email address, tick the box so the pass reaches the new address.</p>' : ''}</div>`;
+  return formModal(st ? 'Edit participant' : 'Add participant', body, [[st ? '💾 Save changes' : '💾 Add participant', 'gold', async () => {
+    const events = checked('pfEv');
+    const r = await api({ action: 'personSave', email: st ? st.email : '', newEmail: fv('pfEmail'), name: fv('pfName'), department: fv('pfDept'), roll: fv('pfRoll'), phone: fv('pfPhone'), events, send: $('pfSend').checked, gate: 'Admin' });
+    PP = r.students || PP; ppRender(); loadStudents(); refreshStats();
+    if ($('pfSend') && r.emailed === false && $('pfSend').checked) alert('Saved, but the email could not be sent. Try "Send QR" again.');
+    return r;
+  }], ['Cancel', 'ghost', null]]);
+}
+async function ppRemove(st) {
+  if (!st || !confirm(`Remove ${st.name} (${st.email})?\n\nTheir QR stops working at once. This is kept even if you upload the form sheet again.`)) return;
+  try { const r = await api({ action: 'personRemove', email: st.email, gate: 'Admin' }); PP = r.students || []; ppRender(); loadStudents(); refreshStats(); } catch (e) { alert(e.message); }
+}
+async function ppSend(st) {
+  if (!st || !confirm(`${st.sentOn ? 'Resend' : 'Send'} the QR pass to ${st.email}?`)) return;
+  try { await api({ action: 'issue', email: st.email, resend: true }); await ppLoad(); loadStudents(); refreshStats(); alert('✔ Sent to ' + st.email); } catch (e) { alert(e.message); }
+}
+
+/* ---------- Finalists + other colleges ---------- */
+let FNL = null, FNS = null;
+function fnInit() {
+  if (!fnInit.done) {
+    $('fnCat').innerHTML = CATLIST.map(c => `<option>${esc(c)}</option>`).join('');
+    fillEv($('fnCat'), $('fnEv'), false);
+    $('fnCat').onchange = () => { fillEv($('fnCat'), $('fnEv'), false); fnRender(); };
+    $('fnEv').onchange = fnRender; $('fnRef').onclick = fnLoad;
+    $('fnOther').onclick = () => fnForm(null, true);
+    $('fnSendNew').onclick = () => fnSend(null);
+    $('fnSf').addEventListener('change', fnTick);
+    $('fnSf').addEventListener('click', e => { if (e.target.id === 'fnAddBtn') fnAdd(); });
+    ['fnF', 'fnAll'].forEach(id => $(id).addEventListener('click', fnClick));
+    fnInit.done = true;
+  }
+  fnLoad();
+}
+async function fnLoad() {
+  $('fnSf').innerHTML = '<p class="muted">Loading…</p>';
+  try { [FNL, FNS] = await Promise.all([api({ action: 'list' }), api({ action: 'finals' })]); if (FNL.divisions && FNL.divisions.length) DIV = FNL.divisions; fnRender(); }
+  catch (e) { $('fnSf').innerHTML = '<p class="bad">' + esc(e.message) + '</p>'; }
+}
+const fnEvOf = (r, ev) => r.events.find(x => nk(x.event) === nk(ev));
+const isFinalist = (email, ev) => FNS && FNS.finals.some(f => f.email === email && f.source === 'SXCA' && f.events.some(x => nk(x) === nk(ev)));
+function fnRender() {
+  if (!FNL || !FNS) return;
+  const ev = $('fnEv').value, sched = FNL.schedule || {};
+  const hasSlot = g => Object.values(sched.events || {}).some(e => nk(e.name) === nk(ev) && (e.group === g || e.group === 'AB'));
+  // left: semi-final teams of this event
+  const sf = FNL.rows.filter(r => r.round === 'SF' && fnEvOf(r, ev));
+  const codes = DIV.filter(d => d.group === 'A' || d.group === 'B').filter(d => sf.some(r => r.code === d.code));
+  $('fnSfTitle').textContent = 'Semi-final teams · ' + ev;
+  $('fnSf').innerHTML = codes.length ? GRPS.map(g => {
+    const cs = codes.filter(d => d.group === g); if (!cs.length) return '';
+    return `<p style="margin:10px 0 4px;font-weight:800;color:var(--maroon)">Group ${esc(g)}${hasSlot(g) ? '' : ' <span class="muted" style="font-weight:500">· no semi-final slot: tick teams to send them straight to the finals</span>'}</p>` +
+      cs.map(d => {
+        const mem = sf.filter(r => r.code === d.code).sort((a, b) => a.name.localeCompare(b.name)), came = mem.filter(r => fnEvOf(r, ev).scans).length, nf = mem.filter(r => isFinalist(r.email, ev)).length;
+        return `<div class="fnteam"><div class="fnteam-h"><input type="checkbox" class="fnTeam" data-code="${esc(d.code)}"${nf === mem.length ? ' checked disabled' : ''}><span class="tc">${esc(d.code)}</span><span class="sp"></span>
+          <small>${came}/${mem.length} came${nf ? ` · <span class="ok">${nf} finalist${nf > 1 ? 's' : ''}</span>` : ''}</small></div>` +
+          mem.map(r => { const e = fnEvOf(r, ev), fin = isFinalist(r.email, ev);
+            return `<label><input type="checkbox" class="fnMem" data-code="${esc(d.code)}" data-came="${e.scans ? 1 : 0}" value="${esc(r.email)}"${fin ? ' checked disabled' : ''}>
+              ${esc(r.name)} <small>${e.scans ? '✓ came' : e.absent ? "✗ didn't come" : 'not scanned'}${fin ? ' · <b class="ok">finalist</b>' : ''}</small></label>`; }).join('') + '</div>';
+      }).join('');
+  }).join('') + `<div class="toolbar" style="margin-top:10px"><button class="gold" type="button" id="fnAddBtn">🏆 Add ticked as finalists</button>
+      <span class="muted" style="font-size:12px">Ticking a team ticks its members who came (or all members if none were scanned).</span></div>`
+    : '<p class="muted">No one from our college registered for this event.</p>';
+  // right: finalists of this event
+  const fins = FNS.finals.filter(f => f.events.some(x => nk(x) === nk(ev)));
+  const fcodes = [...new Set(fins.map(f => f.code))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const fslot = Object.values(sched.events || {}).find(e => nk(e.name) === nk(ev) && e.group === 'F');
+  $('fnFTitle').innerHTML = `Finalists · ${esc(ev)} <small class="muted" style="font-weight:500">${fslot && fslot.openAt ? '· Day ' + esc(fslot.day) + ', ' + esc(fT(fslot.openAt)) + (fslot.venue ? ', ' + esc(fslot.venue) : '') : '· no final slot in Scanner times'}</small>`;
+  $('fnF').innerHTML = fcodes.length ? fcodes.map(c => {
+    const mem = fins.filter(f => f.code === c), d = divOf(c);
+    return `<div class="fnteam"><div class="fnteam-h"><span class="tc">${esc(c)}</span>${d && d.group === 'O' ? '<span class="tagO">OTHER COLLEGE</span>' : ''}<span class="sp"></span><small>${mem.length} finalist${mem.length > 1 ? 's' : ''}</small></div>` +
+      mem.map(f => `<label style="justify-content:space-between"><span>${esc(f.name)} <small>${esc(f.ticket)} · ${f.sentOn ? '✉ sent' : '<b class="bad">pass not sent</b>'}</small></span>
+        <span style="white-space:nowrap"><button class="ghost sm" data-fact="edit" data-t="${esc(f.ticket)}">Edit</button> <button class="ghost sm" data-fact="rmev" data-t="${esc(f.ticket)}">Remove</button></span></label>`).join('') + '</div>';
+  }).join('') : '<p class="muted">No finalists for this event yet.</p>';
+  // all FINALS passes
+  const all = FNS.finals.slice().sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }) || a.name.localeCompare(b.name));
+  const unsent = all.filter(f => !f.sentOn).length;
+  $('fnMailInfo').innerHTML = `${all.length} FINALS pass(es) · <b>${unsent}</b> not sent yet · ✉ ${esc(FNS.emailsLeftToday)} emails left today`;
+  $('fnSendNew').disabled = !unsent;
+  $('fnAll').innerHTML = all.map(f => `<tr><td><b>${esc(f.ticket)}</b></td><td>${esc(f.code)}</td><td>${esc(f.name)}${f.notes ? `<br><small class="muted">${esc(f.notes)}</small>` : ''}</td>
+    <td>${f.source === 'Other' ? '<span class="tagO">OTHER</span> ' : ''}${esc(f.org)}</td><td>${esc(f.email || (f.teamOf ? '→ ' + f.teamOf : ''))}</td><td>${f.events.map(esc).join('<br>')}</td>
+    <td>${f.sentOn ? '<span class="ok">✔ ' + esc(f.sentOn) + '</span>' : '<span class="bad">not sent</span>'}</td>
+    <td style="white-space:nowrap"><button class="ghost sm" data-fact="edit" data-t="${esc(f.ticket)}">Edit</button> <button class="ghost sm" data-fact="send" data-t="${esc(f.ticket)}">${f.sentOn ? 'Resend' : 'Send'}</button> <button class="ghost sm" data-fact="rm" data-t="${esc(f.ticket)}">Remove</button></td></tr>`).join('')
+    || '<tr><td colspan="8" class="muted">No FINALS passes yet.</td></tr>';
+}
+function fnTick(e) {
+  const t = e.target;
+  if (t.classList.contains('fnTeam')) {
+    const mem = [...$('fnSf').querySelectorAll(`.fnMem[data-code="${t.dataset.code}"]:not(:disabled)`)], anyCame = mem.some(m => m.dataset.came === '1');
+    mem.forEach(m => { m.checked = t.checked && (!anyCame || m.dataset.came === '1'); });
+  }
+}
+async function fnAdd() {
+  const ev = $('fnEv').value, emails = [...$('fnSf').querySelectorAll('.fnMem:checked:not(:disabled)')].map(x => x.value);
+  if (!emails.length) { alert('Tick the teams (or members) that qualified first.'); return; }
+  if (!confirm(`Add ${emails.length} student(s) as finalists of ${ev}?\n\nThey get a FINALS pass when you press "Send FINALS passes".`)) return;
+  try { const r = await api({ action: 'finalAdd', event: ev, emails }); FNS = r; await fnLoad();
+        if (confirm(`✔ ${r.added.length} new finalist(s)${r.updated.length ? `, ${r.updated.length} already had a FINALS pass (event added)` : ''}.\n\nSend their FINALS passes now?`)) fnSend(r.added.concat(r.updated)); }
+  catch (e) { alert(e.message); }
+}
+async function fnSend(tickets) {
+  const list = tickets || FNS.finals.filter(f => !f.sentOn).map(f => f.ticket);
+  if (!list.length) return;
+  if (!tickets && !confirm(`Email ${list.length} FINALS pass(es) that are not sent yet?`)) return;
+  $('fnSendNew').disabled = true; $('fnMailInfo').textContent = 'Sending…';
+  let sent = 0, failed = [], todo = list;
+  try {
+    while (todo.length) {
+      const r = await api({ action: 'finalSend', tickets: todo });
+      sent += r.sent.length; failed = failed.concat(r.failed); todo = r.later || []; FNS = r;
+      $('fnMailInfo').textContent = `Sending… ${sent} sent`;
+      if (!r.sent.length && !r.failed.length) break;
+    }
+  } catch (e) { alert(e.message); }
+  await fnLoad();
+  alert(`✔ ${sent} FINALS pass(es) sent.` + (failed.length ? `\n\n${failed.length} failed:\n` + failed.slice(0, 10).map(f => f.ticket + ': ' + f.error).join('\n') : ''));
+}
+async function fnClick(e) {
+  const b = e.target.closest('button[data-fact]'); if (!b) return;
+  const f = FNS.finals.find(x => x.ticket === b.dataset.t); if (!f) return;
+  const act = b.dataset.fact, ev = $('fnEv').value;
+  try {
+    if (act === 'edit') return fnForm(f, f.source === 'Other');
+    if (act === 'send') return fnSend([f.ticket]);
+    if (act === 'rmev') {
+      if (!confirm(`Remove ${f.name} from the finals of ${ev}?` + (f.events.length > 1 ? '' : '\n\nThis was their only final, so their FINALS QR stops working.'))) return;
+      FNS = await api({ action: 'finalRemove', ticket: f.ticket, event: ev });
+    }
+    if (act === 'rm') { if (!confirm(`Remove ${f.name} (${f.ticket}) from ALL finals? Their FINALS QR stops working.`)) return; FNS = await api({ action: 'finalRemove', ticket: f.ticket }); }
+    await fnLoad();
+  } catch (err) { alert(err.message); }
+}
+function fnForm(f, other) {
+  const ev = $('fnEv').value, opts = DIV.filter(d => other ? d.group === 'O' : true);
+  const codeSel = `<select id="ffCode"><option value="">Choose…</option>${opts.map(d => `<option value="${esc(d.code)}"${f && f.code === d.code ? ' selected' : ''}>${esc(d.code)} · ${esc(d.name)}</option>`).join('')}</select>`;
+  const body = `<div class="pform">${other && !opts.length ? '<div class="warn">No other college is in the code list yet. Add it in 🏷 Departments &amp; codes first (Group: Other college).</div>' : ''}
+    <label>${other ? 'College (team code)' : 'Team code'}</label>${codeSel}
+    <div class="row2"><div><label>Full name</label><input id="ffName" value="${esc(f ? f.name : '')}"></div>
+      <div><label>Email ${f && !f.email && f.teamOf ? '(blank: QR goes to ' + esc(f.teamOf) + ')' : ''}</label><input id="ffEmail" type="email" value="${esc(f ? f.email : '')}"></div></div>
+    <div class="row2"><div><label>Phone</label><input id="ffPhone" inputmode="tel" value="${esc(f ? f.phone : '')}"></div><div><label>Roll / ID No (optional)</label><input id="ffRoll" value="${esc(f ? f.roll : '')}"></div></div>
+    <label>Final events</label>${evChecks(f ? f.events : (ev ? [ev] : []), 'ffEv')}
+    ${f ? '' : `<label>Team members (group events) — one line each: name, and email if they have one</label>
+      <div id="ffMem"></div><button type="button" class="ghost sm" id="ffMemAdd" style="margin-top:6px">+ Add a team member</button>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">A member without an email gets their own QR inside this participant's email.</p>`}
+    <label>Notes (optional: ID card, payment ID…)</label><input id="ffNotes" value="${esc(f ? f.notes : '')}"></div>`;
+  const save = send => async () => {
+    const members = f ? [] : [...document.querySelectorAll('#ffMem .mrow')].map(r => ({ name: r.querySelector('.mn').value.trim(), email: r.querySelector('.me').value.trim() })).filter(m => m.name);
+    const person = { ticket: f ? f.ticket : '', name: fv('ffName'), email: fv('ffEmail'), teamOf: f ? f.teamOf : '', phone: fv('ffPhone'), roll: fv('ffRoll'), code: fv('ffCode'),
+                     events: checked('ffEv'), notes: fv('ffNotes'), source: f ? f.source : (other ? 'Other' : 'SXCA'), members };
+    const r = await api({ action: 'finalSave', person, send });
+    FNS = r; await fnLoad();
+    if (send && r.sent) alert(`✔ Saved and ${r.sent.sent.length} pass(es) emailed.` + (r.sent.failed.length ? `\n${r.sent.failed.length} failed: ` + r.sent.failed[0].error : ''));
+    return r;
+  };
+  const p = formModal(f ? 'Edit finalist ' + f.ticket : 'Add participant from another college', body,
+    [[f ? '💾 Save' : '💾 Save', 'ghost', save(false)], [f ? '💾 Save &amp; resend pass' : '💾 Save &amp; send pass', 'gold', save(true)], ['Cancel', 'ghost', null]]);
+  if (!f) {
+    const addRow = () => $('ffMem').insertAdjacentHTML('beforeend', '<div class="mrow row2" style="margin-top:6px"><input class="mn" placeholder="Member name"><input class="me" type="email" placeholder="Email (optional)"></div>');
+    $('ffMemAdd').onclick = addRow;
+  }
+  return p;
+}
+
+/* ---------- Departments & codes ---------- */
+function cdInit() {
+  if (!cdInit.done) {
+    $('cdAdd').onclick = () => cdRow({ group: 'A' }, true); $('cdAddCol').onclick = () => cdRow({ group: 'O' }, true);
+    $('cdSave').onclick = cdSave;
+    $('cdBody').addEventListener('click', e => { if (e.target.dataset.del) { e.target.closest('tr').remove(); $('cdMsg').innerHTML = '<span class="bad">Unsaved changes</span>'; } });
+    $('cdBody').addEventListener('input', () => { $('cdMsg').innerHTML = '<span class="bad">Unsaved changes</span>'; });
+    cdInit.done = true;
+  }
+  loadCodes().then(() => { $('cdBody').innerHTML = ''; ['A', 'B', 'O'].forEach(g => DIV.filter(d => d.group === g).forEach(d => cdRow(d))); $('cdMsg').textContent = ''; });
+}
+function cdRow(d, focus) {
+  $('cdBody').insertAdjacentHTML('beforeend', `<tr><td><input class="cd1" value="${esc(d.dept || '')}" placeholder="${d.group === 'O' ? 'College name' : 'e.g. B.COM (GEN/BPS)'}"></td>
+    <td><input class="cd2" value="${esc(d.name || '')}" placeholder="Shown name"></td><td><input class="cc" value="${esc(d.code || '')}" placeholder="S101"></td>
+    <td><select class="cd3"><option value="A"${d.group === 'A' ? ' selected' : ''}>Group A</option><option value="B"${d.group === 'B' ? ' selected' : ''}>Group B</option><option value="O"${d.group === 'O' ? ' selected' : ''}>Other college</option></select></td>
+    <td><button class="ghost sm" type="button" data-del="1">✕</button></td></tr>`);
+  if (focus) $('cdBody').lastElementChild.querySelector('input').focus();
+}
+async function cdSave() {
+  const list = [...$('cdBody').rows].map(tr => ({ dept: tr.querySelector('.cd1').value.trim(), name: tr.querySelector('.cd2').value.trim(), code: tr.querySelector('.cc').value.trim(), group: tr.querySelector('.cd3').value }))
+    .filter(d => d.dept || d.code);
+  $('cdMsg').textContent = 'Saving…';
+  try { const r = await api({ action: 'saveCodes', list, gate: 'Admin' }); DIV = r.divisions; $('cdMsg').innerHTML = '<span class="ok">✔ Saved. Every page uses the new codes now.</span>'; }
+  catch (e) { $('cdMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+}
+
 /* ---------- reset all data ---------- */
 const RESET_OPTS = [
-  ['reg', 'Registrations + QR passes', 'Form Data and Passes sheets. Every QR already sent stops working.', true],
+  ['reg', 'Registrations + QR passes', 'Form Data, Passes, Finalists (incl. other colleges) and Participant Changes. Every QR already sent stops working.', true],
   ['scans', "Check-ins + didn't come", "Scans and Didn't Come sheets.", true],
   ['perf', 'Performance numbers', 'Performance sheet (anchor screen becomes empty).', true],
   ['log', 'Scanner log', 'Scanner Log sheet (exemptions, resets).', true],
