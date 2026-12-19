@@ -454,7 +454,7 @@
   <div id="v-times" hidden>
     <div class="card">
       <h3>Scanner times</h3>
-      <p class="muted" style="margin-top:0">The time table, day by day. Each row is one scanner slot: the event, <b>who</b> it is for (Group A or B semi-final, an all-streams semi-final, or the <b>Final</b>), the venue and the time (India time). The scanner for that slot works only between Opens and Closes, and the Desk Manager shows these slots so volunteers pick theirs with one tap.</p>
+      <p class="muted" style="margin-top:0">Four sections: <b>Group A</b>, <b>Group B</b>, <b>All streams</b> (both groups together) and <b>Finals</b>. In each section add the events of that round and set the day, venue and time (India time). The scanner for that slot works only between Opens and Closes, and volunteers pick their time on the Desk Manager.</p>
       <div class="toolbar" style="margin-bottom:10px">
         <span id="tmJump"></span>
         <label style="display:flex;gap:8px;align-items:center;font-weight:600">Events with no time set are
@@ -903,73 +903,86 @@ function stateOf(name, g) {
   if (now > e.closeAt) return '<span class="st-closed">🔒 closed</span>';
   return `<span class="st-open">🟢 open till ${fT(e.closeAt)}</span>`;
 }
-const SLOT_G = [['A', 'Group A · semi-final'], ['B', 'Group B · semi-final'], ['AB', 'Group A + B together · semi-final'], ['F', 'Final']];
+const SLOT_G = [['A', 'Group A', 'Semi-finals of Group A'], ['B', 'Group B', 'Semi-finals of Group B'], ['AB', 'All streams', 'Semi-finals for both groups together'], ['F', 'Finals', 'Finalists of both groups + other colleges']];
 const VENUE_LIST = (F.VENUES || []).map(v => v.name || v);
+const tmDays = () => (SCH && SCH.days) || ['2026-12-21', '2026-12-22', '2026-12-23'];
 function drawTimes(slots) {
   $('noTime').value = SCH.noTime;
-  const days = SCH.days || ['2026-12-21', '2026-12-22', '2026-12-23'];
+  const days = tmDays();
   const list = slots || Object.values(SCH.events || {}).map(e => ({ name: e.name, group: e.group || 'A', day: e.day || (days.indexOf(e.date) + 1), open: e.open, close: e.close, venue: e.venue || '' }));
-  const evOrder = n => F.EVENTS.findIndex(e => e.name === n);
-  $('tmJump').innerHTML = days.map((d, i) => `<a href="#tmDay${i + 1}" class="btnlink" onclick="document.getElementById('tmDay${i + 1}').scrollIntoView({behavior:'smooth'});return false">Day ${i + 1}</a>`).join(' ');
-  $('tmDays').innerHTML = days.map((d, i) => {
-    const n = i + 1, wd = new Date(d + 'T12:00:00+05:30').toLocaleString('en-IN', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, tz));
-    const mine = list.filter(x => Number(x.day) === n).sort((a, b) => String(a.open).localeCompare(String(b.open)) || evOrder(a.name) - evOrder(b.name));
-    return `<div class="tday" id="tmDay${n}" data-day="${n}">
-      <div class="tday-h"><b>Day ${n}</b><span>${esc(wd)}</span><small class="cnt">${mine.length} slot${mine.length === 1 ? '' : 's'}</small></div>
-      <div class="tablewrap" style="max-height:none"><table class="tdt"><thead><tr><th>Event</th><th>For</th><th>Venue</th><th>Opens</th><th>Closes</th><th>Scanner now</th><th></th></tr></thead>
+  $('tmJump').innerHTML = SLOT_G.map(([g, t]) => `<a href="#tmSec${g}" class="btnlink" onclick="document.getElementById('tmSec${g}').scrollIntoView({behavior:'smooth'});return false">${t}</a>`).join(' ');
+  $('tmDays').innerHTML = SLOT_G.map(([g, t, sub]) => {
+    const mine = list.filter(x => x.group === g).sort((a, b) => Number(a.day) - Number(b.day) || String(a.open).localeCompare(String(b.open)));
+    return `<div class="tday" id="tmSec${g}" data-g="${g}">
+      <div class="tday-h"><b>${esc(t.toUpperCase())}</b><span>${esc(sub)}</span><small class="cnt">${mine.length} event${mine.length === 1 ? '' : 's'}</small></div>
+      <div class="tablewrap" style="max-height:none"><table class="tdt"><thead><tr><th>Event</th><th>Day</th><th>Venue</th><th>Opens</th><th>Closes</th><th>Scanner now</th><th></th></tr></thead>
         <tbody>${mine.map(x => tmRow(x, !slots)).join('')}</tbody></table></div>
-      <div class="tadd"><button class="ghost sm" type="button" data-add="${n}">+ Add a slot to Day ${n}</button></div>
+      <div class="tadd"><select class="addEv"></select><button class="ghost sm" type="button" data-add="${g}">+ Add event to ${esc(t)}</button></div>
     </div>`;
   }).join('');
-  tmSummary();
+  tmPickers(); tmSummary();
   if (!slots) $('timesMsg').textContent = '';
 }
 function tmRow(x, saved) {
-  const evOpts = CATLIST.map(c => `<optgroup label="${esc(c)}">${F.EVENTS.filter(e => e.category === c).map(e => `<option${e.name === x.name ? ' selected' : ''}>${esc(e.name)}</option>`).join('')}</optgroup>`).join('');
+  const days = tmDays(), g = x.group;
+  const dOpts = days.map((d, i) => `<option value="${i + 1}"${Number(x.day) === i + 1 ? ' selected' : ''}>Day ${i + 1} · ${esc(fD(new Date(d + 'T12:00:00+05:30').getTime()))}</option>`).join('');
   const vOpts = '<option value="">—</option>' + VENUE_LIST.concat(x.venue && !VENUE_LIST.includes(x.venue) ? [x.venue] : []).map(v => `<option${v === x.venue ? ' selected' : ''}>${esc(v)}</option>`).join('');
-  const g = x.group || 'A', st = saved && x.name ? stateOf(x.name, g) : '', ex = saved && x.name ? exOf(SCH, x.name, g) : null, live = ex && Date.now() + SSKEW < ex.until;
-  return `<tr data-g="${esc(g)}"><td><select class="ev">${x.name ? '' : '<option value="">Choose an event…</option>'}${evOpts}</select></td>
-    <td><select class="gr">${SLOT_G.map(([v, l]) => `<option value="${v}"${v === g ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
-    <td><select class="vn">${vOpts}</select></td>
+  const st = saved ? stateOf(x.name, g) : '', ex = saved ? exOf(SCH, x.name, g) : null, live = ex && Date.now() + SSKEW < ex.until;
+  const cat = (F.EVENTS.find(e => e.name === x.name) || {}).category || '';
+  return `<tr data-n="${esc(x.name)}"><td><b>${esc(x.name)}</b><br><small class="muted">${esc(cat)}</small></td>
+    <td><select class="dy">${x.day ? '' : '<option value="">Day…</option>'}${dOpts}</select></td><td><select class="vn">${vOpts}</select></td>
     <td><input type="time" class="o" value="${esc(x.open || '')}"></td><td><input type="time" class="c" value="${esc(x.close || '')}"></td>
-    <td class="st">${st}${saved && x.name ? '<br>' + (live ? `<small>${esc(ex.by)}: ${esc(ex.reason)}</small> <button class="ghost sm" type="button" data-end="${esc(x.name)}" data-g="${esc(g)}">End</button>`
+    <td class="st">${st}${saved ? '<br>' + (live ? `<small>${esc(ex.by)}: ${esc(ex.reason)}</small> <button class="ghost sm" type="button" data-end="${esc(x.name)}" data-g="${esc(g)}">End</button>`
         : `<button class="ghost sm" type="button" data-ex="${esc(x.name)}" data-g="${esc(g)}">Open now…</button>`) : ''}</td>
-    <td><button class="ghost sm" type="button" data-del="1" title="Remove this slot">✕</button></td></tr>`;
+    <td><button class="ghost sm" type="button" data-del="1" title="Remove">✕</button></td></tr>`;
+}
+/* each section's "add event" list shows only the events not in that section yet */
+function tmPickers() {
+  document.querySelectorAll('#tmDays .tday').forEach(sec => {
+    const have = new Set([...sec.querySelectorAll('tbody tr')].map(tr => tr.dataset.n));
+    sec.querySelector('.cnt').textContent = have.size + ' event' + (have.size === 1 ? '' : 's');
+    sec.querySelector('.addEv').innerHTML = '<option value="">Choose an event…</option>' + CATLIST.map(c => {
+      const evs = F.EVENTS.filter(e => e.category === c && !have.has(e.name)); if (!evs.length) return '';
+      return `<optgroup label="${esc(c)}">${evs.map(e => `<option>${esc(e.name)}</option>`).join('')}</optgroup>`;
+    }).join('');
+  });
 }
 function tmCollect() {
   const out = [];
-  document.querySelectorAll('#tmDays .tday').forEach(d => d.querySelectorAll('tbody tr').forEach(tr => out.push({
-    day: Number(d.dataset.day), name: tr.querySelector('.ev').value, group: tr.querySelector('.gr').value, venue: tr.querySelector('.vn').value,
+  document.querySelectorAll('#tmDays .tday').forEach(sec => sec.querySelectorAll('tbody tr').forEach(tr => out.push({
+    group: sec.dataset.g, name: tr.dataset.n, day: Number(tr.querySelector('.dy').value) || 0, venue: tr.querySelector('.vn').value,
     open: tr.querySelector('.o').value, close: tr.querySelector('.c').value })));
   return out;
 }
-/* which events still have no semi-final / final slot */
+/* which events still have no semi-final / final */
 function tmSummary() {
-  const list = tmCollect(), has = (n, g) => list.some(x => x.name === n && (x.group === g || (g !== 'F' && x.group === 'AB')));
-  const noF = F.EVENTS.filter(e => !has(e.name, 'F')).map(e => e.name);
-  const noSF = F.EVENTS.filter(e => !has(e.name, 'A') && !has(e.name, 'B')).map(e => e.name);
+  const list = tmCollect(), has = (n, gs) => list.some(x => x.name === n && gs.includes(x.group));
+  const noF = F.EVENTS.filter(e => !has(e.name, ['F'])).map(e => e.name);
+  const noSF = F.EVENTS.filter(e => !has(e.name, ['A', 'B', 'AB'])).map(e => e.name);
+  const both = F.EVENTS.filter(e => has(e.name, ['AB']) && has(e.name, ['A', 'B'])).map(e => e.name);
   $('tmUnset').innerHTML = `<b>${list.length}</b> slot(s) on the page.` +
-    (noF.length ? ` <b>No final slot:</b> ${noF.map(esc).join(' · ')}.` : ' ✔ Every event has a final.') +
-    (noSF.length ? ` <b>No semi-final slot:</b> ${noSF.map(esc).join(' · ')}.` : '');
+    (noF.length ? ` <b>No final:</b> ${noF.map(esc).join(' · ')}.` : ' ✔ Every event has a final.') +
+    (noSF.length ? ` <b>No semi-final:</b> ${noSF.map(esc).join(' · ')}.` : '') +
+    (both.length ? ` <span class="bad">In All streams and also in Group A/B: ${both.map(esc).join(' · ')}.</span>` : '');
 }
 function tmDirty(msg) { DIRTY = true; $('timesMsg').innerHTML = '<span class="bad">' + (msg || 'Unsaved changes') + '</span>'; }
-$('tmDays').addEventListener('input', e => { const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); tmDirty(); tmSummary(); });
-$('tmDays').addEventListener('change', e => { const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); tmDirty(); tmSummary(); });
+$('tmDays').addEventListener('input', e => { if (e.target.classList.contains('addEv')) return; const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); tmDirty(); tmSummary(); });
+$('tmDays').addEventListener('change', e => { if (e.target.classList.contains('addEv')) return; const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); tmDirty(); tmSummary(); });
 $('noTime').onchange = () => tmDirty();
 $('reloadTimes').onclick = () => { if (!DIRTY || confirm('Throw away the unsaved changes?')) loadTimes(); };
 $('tmLoadTT').onclick = () => {
   const tt = F.TIMETABLE || []; if (!tt.length) { alert('There is no TIMETABLE in config.js.'); return; }
-  if (!confirm(`Put the ${tt.length} slots of the time table on this page?
+  if (!confirm(`Put the ${tt.filter(x => x.group !== 'F').length} semi-final slots of the time table (Group A, Group B, All streams) on this page?\nThe Finals section is not touched: you add the finals yourself.
 
-This replaces what is shown now. Nothing is saved until you press "Save times".`)) return;
-  drawTimes(tt.map(x => Object.assign({}, x))); document.querySelectorAll('#tmDays tbody tr').forEach(tr => tr.classList.add('dirty'));
+This replaces the Group A, Group B and All streams sections. Nothing is saved until you press "Save times".`)) return;
+  const fin = tmCollect().filter(x => x.group === 'F');   // the Finals section is yours: it is kept as it is
+  drawTimes(tt.filter(x => x.group !== 'F').map(x => Object.assign({}, x)).concat(fin)); document.querySelectorAll('#tmDays tbody tr').forEach(tr => tr.classList.add('dirty'));
   tmDirty('Time table loaded: check it, then press 💾 Save times');
 };
 $('saveTimes').onclick = async () => {
   const slots = tmCollect(), seen = {}, clash = [];
-  slots.forEach(x => { const k = x.name + '|' + x.group; if (seen[k]) clash.push(`${x.name} – ${SLOT_G.find(g => g[0] === x.group)[1]} (Day ${seen[k]} and Day ${x.day})`); seen[k] = x.day; });
-  if (slots.some(x => !x.name)) { $('timesMsg').innerHTML = '<span class="bad">Not saved: choose the event in every row (or remove the empty row).</span>'; return; }
-  if (clash.length) { $('timesMsg').innerHTML = '<span class="bad">Not saved. Each event can have only one slot per group / final: ' + esc(clash.join('; ')) + '</span>'; return; }
+  const miss = slots.filter(x => !x.day || !x.open || !x.close).map(x => x.name + ' (' + SLOT_G.find(g => g[0] === x.group)[1] + ')');
+  if (miss.length) { $('timesMsg').innerHTML = '<span class="bad">Not saved: fill the day, opens and closes for ' + esc(miss.join(', ')) + ', or remove them.</span>'; return; }
   $('saveTimes').disabled = true; $('timesMsg').textContent = 'Saving…';
   try { const r = await api({ action: 'setSchedule', slots, noTime: $('noTime').value }); SCH = r.schedule; SSKEW = SCH.now - Date.now(); DIRTY = false; drawTimes();
         $('timesMsg').innerHTML = '<span class="ok">✔ Saved. Scanners pick this up within a minute.</span>'; }
@@ -979,10 +992,13 @@ $('saveTimes').onclick = async () => {
 $('tmDays').addEventListener('click', async e => {
   const t = e.target;
   if (t.dataset.add) {
-    const d = t.closest('.tday'); d.querySelector('tbody').insertAdjacentHTML('beforeend', tmRow({ name: '', group: 'A', venue: '', open: '', close: '' }, false));
-    d.querySelector('tbody').lastElementChild.classList.add('dirty'); tmDirty(); tmSummary(); return;
+    const sec = t.closest('.tday'), name = sec.querySelector('.addEv').value;
+    if (!name) { alert('Choose the event first.'); return; }
+    sec.querySelector('tbody').insertAdjacentHTML('beforeend', tmRow({ name, group: sec.dataset.g, day: '', venue: '', open: '', close: '' }, false));
+    const tr = sec.querySelector('tbody').lastElementChild; tr.classList.add('dirty'); tr.querySelector('.dy').focus();
+    tmDirty(); tmPickers(); tmSummary(); return;
   }
-  if (t.dataset.del) { const tr = t.closest('tr'); if (confirm('Remove this slot?')) { tr.remove(); tmDirty(); tmSummary(); } return; }
+  if (t.dataset.del) { const tr = t.closest('tr'); if (confirm('Remove ' + tr.dataset.n + ' from this section?')) { tr.remove(); tmDirty(); tmPickers(); tmSummary(); } return; }
   const ex = t.dataset.ex, end = t.dataset.end, g = t.dataset.g || '';
   if (!ex && !end) return;
   if (DIRTY && !confirm('You have unsaved time changes. They will be lost if you continue. Continue?')) return;
