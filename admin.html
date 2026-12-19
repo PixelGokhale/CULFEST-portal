@@ -539,9 +539,13 @@ function sheetTeams() {
   return DIV.filter(d => d.group === GROUP).map(d => ({ div: d,
     members: reg.filter(r => { const x = divOf(r.department); return x && x.code === d.code; }).sort((a, b) => a.name.localeCompare(b.name)) }));
 }
+/* time slot + exemption of an event for this group (an old save without a group counts for both groups) */
+const slotOf = (ev, g) => SCHED && SCHED.events ? (SCHED.events[norm(ev) + '|' + g] || SCHED.events[norm(ev)]) : null;
+const exOf = (ev, g) => SCHED && SCHED.exempt ? (SCHED.exempt[norm(ev) + '|' + g] || SCHED.exempt[norm(ev)]) : null;
+const dayTxt = e => e && e.day ? 'Day ' + e.day + ' (' + fmtD(e.openAt) + ')' : fmtD(e.openAt);
 function windowText() {
-  const e = SCHED && SCHED.events && SCHED.events[norm(EVENT)];
-  return e && e.openAt ? fmtD(e.openAt) + ' · ' + fmtT(e.openAt) + ' to ' + fmtT(e.closeAt) : '';
+  const e = slotOf(EVENT, GROUP);
+  return e && e.openAt ? dayTxt(e) + ' · ' + fmtT(e.openAt) + ' to ' + fmtT(e.closeAt) : '';
 }
 const OPEN = new Set();   // team codes that are opened
 function renderSheet(force) {
@@ -704,13 +708,13 @@ function printSheet() {
 }
 /* Judges' marks sheet (big boxes, like the paper sheet) for this event + group */
 function marksOpts() {
-  const e = SCHED && SCHED.events && SCHED.events[norm(EVENT)], yr = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', year: 'numeric' });
+  const e = slotOf(EVENT, GROUP), yr = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', year: 'numeric' });
   const teams = sheetTeams().filter(t => t.members.length).map(t => {
     const st = t.members.map(memberState);
     return { code: t.div.code, perf: PERF[perfKey(t.div.code)] || '', note: st.length && st.every(x => x.s === 'abs') ? "Didn't come" : '' };
   });
   return { event: EVENT, category: CAT, group: GROUP, venue: VENUE, teams,
-    date: e && e.openAt ? fmtD(e.openAt) + ' ' + yr(e.openAt) : '', time: e && e.openAt ? fmtT(e.openAt) + ' to ' + fmtT(e.closeAt) : '' };
+    date: e && e.openAt ? (e.day ? 'Day ' + e.day + ' · ' : '') + fmtD(e.openAt) + ' ' + yr(e.openAt) : '', time: e && e.openAt ? fmtT(e.openAt) + ' to ' + fmtT(e.closeAt) : '' };
 }
 function printMarks() {
   if (!GROUP || !EVENT) return;
@@ -757,16 +761,16 @@ const fmtD = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata'
 function gateState(ev, at) {
   at = at || nowS();
   if (!SCHED) return { open: true, kind: 'notime' };
-  const k = norm(ev), x = SCHED.exempt && SCHED.exempt[k];
+  const x = exOf(ev, GROUP);
   if (x && at >= x.from && at < x.until) return { open: true, kind: 'exempt', until: x.until, by: x.by, reason: x.reason };
-  const e = SCHED.events && SCHED.events[k];
+  const e = slotOf(ev, GROUP);
   if (!e || !e.openAt) return { open: SCHED.noTime !== 'closed', kind: 'notime' };
   if (at < e.openAt) return { open: false, kind: 'before', openAt: e.openAt, closeAt: e.closeAt };
   if (at > e.closeAt) return { open: false, kind: 'after', openAt: e.openAt, closeAt: e.closeAt };
   return { open: true, kind: 'window', openAt: e.openAt, closeAt: e.closeAt };
 }
 function gateText(g) {
-  if (g.kind === 'before') return 'Opens ' + fmtD(g.openAt) + ' at ' + fmtT(g.openAt) + ' (closes ' + fmtT(g.closeAt) + ').';
+  if (g.kind === 'before') return 'Opens ' + dayTxt(slotOf(EVENT, GROUP) || g) + ' at ' + fmtT(g.openAt) + ' (closes ' + fmtT(g.closeAt) + ').';
   if (g.kind === 'after') return 'Closed at ' + fmtT(g.closeAt) + ' on ' + fmtD(g.closeAt) + ' (was open from ' + fmtT(g.openAt) + ').';
   if (g.kind === 'notime') return 'No time slot is set for this event and the organisers have kept such events closed.';
   return '';
@@ -793,13 +797,13 @@ $('exemptBtn').onclick = async () => {
   const minutes = prompt('Open for how many minutes? (5 to 240)', '30'); if (!minutes) return;
   const epin = prompt('Exemption PIN:'); if (!epin) return;
   try {
-    const r = await api({ action: 'exempt', pin: PIN, event: EVENT, minutes: Number(minutes), reason, epin, gate: GATE });
+    const r = await api({ action: 'exempt', pin: PIN, event: EVENT, group: GROUP, minutes: Number(minutes), reason, epin, gate: GATE });
     SCHED = r.schedule; SKEW = r.schedule.now - Date.now(); updateGate(); toast('⭐ Scanner opened by exemption until ' + fmtT(gateState(EVENT).until));
   } catch (e) { alert(/fetch|network|Failed/i.test(e.message) ? 'An exemption needs internet. Connect and try again.' : e.message); }
 };
 async function endExempt() {
   if (!confirm('End the exemption and close the scanner for ' + EVENT + ' now (if it is outside its time)?')) return;
-  try { const r = await api({ action: 'exempt', pin: PIN, event: EVENT, end: true, gate: GATE }); SCHED = r.schedule; SKEW = r.schedule.now - Date.now(); updateGate(); }
+  try { const r = await api({ action: 'exempt', pin: PIN, event: EVENT, group: GROUP, end: true, gate: GATE }); SCHED = r.schedule; SKEW = r.schedule.now - Date.now(); updateGate(); }
   catch (e) { alert(e.message); }
 }
 
