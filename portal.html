@@ -27,6 +27,7 @@
   button.ghost { background: transparent; border: 1.5px solid var(--maroon); color: var(--maroon); }
   button.gold { background: var(--goldgrad); color: var(--maroon-d); }
   button:disabled { opacity: .5; cursor: wait; }
+  #schedBody tr.g2 td { border-top: 0; } .gtag { font-weight: 700; color: var(--maroon); white-space: nowrap; } .gchip { white-space: nowrap; margin: 2px 0; } .gchip b { display: inline-block; width: 14px; }
   button.danger { background: #b42318; color: #fff; } button.danger:hover { background: #8f1c13; }
   .danger-card { border-color: #e7b3ad; background: #fff6f5; } .danger-card h3 { color: #b42318 !important; }
   .rs-list label { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
@@ -426,16 +427,18 @@
   <div id="v-times" hidden>
     <div class="card">
       <h3>Scanner times</h3>
-      <p class="muted" style="margin-top:0">The scanner for an event works only between its <b>Opens</b> and <b>Closes</b> time (India time). Example: event at 2:00 PM → opens 1:30 PM. Scanners update within a minute. Leave a row empty for no time limit.</p>
+      <p class="muted" style="margin-top:0">Each event has its own time for <b>Group A</b> and <b>Group B</b>. Pick the day (Day 1 = 21 Dec, Day 2 = 22 Dec, Day 3 = 23 Dec) and the <b>Opens</b> and <b>Closes</b> time (India time). The scanner for that group works only in that slot. Scanners update within a minute. Leave a row empty for no time limit.</p>
       <div class="toolbar" style="margin-bottom:10px">
         <label style="display:flex;gap:8px;align-items:center;font-weight:600">Events with no time set are
           <select id="noTime"><option value="open">always open</option><option value="closed">closed</option></select></label>
+        <select id="tmDay"><option value="">All days</option><option value="1">Day 1 · 21 Dec</option><option value="2">Day 2 · 22 Dec</option><option value="3">Day 3 · 23 Dec</option><option value="0">Day not set</option></select>
+        <select id="tmGrp"><option value="">Both groups</option><option value="A">Group A</option><option value="B">Group B</option></select>
         <button class="gold" id="saveTimes" type="button">💾 Save times</button>
         <button class="ghost" id="reloadTimes" type="button">↻ Reload</button>
         <span id="timesMsg"></span>
       </div>
       <div class="tablewrap" style="max-height:none">
-        <table id="schedT"><thead><tr><th>Event</th><th>Date</th><th>Opens</th><th>Closes</th><th>Scanner now</th><th>Exemption</th></tr></thead><tbody id="schedBody"></tbody></table>
+        <table id="schedT"><thead><tr><th>Event</th><th>Group</th><th>Day</th><th>Opens</th><th>Closes</th><th>Scanner now</th><th>Exemption</th></tr></thead><tbody id="schedBody"></tbody></table>
       </div>
       <p class="muted" style="font-size:13px">An exemption opens a closed scanner for a set number of minutes (for example if an event is delayed). Volunteers can also do it from the scanner with the exemption PIN. Every exemption is recorded in the “Scanner Log” sheet.</p>
     </div>
@@ -479,7 +482,7 @@ $('loginBtn').onclick = async () => {
   PIN = $('pin').value.trim(); $('loginErr').textContent = 'Checking…';
   try {
     const c = await api({ action: 'check', events: CFG_EVENTS });
-    if (c.version !== undefined && c.version < 25) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
+    if (c.version !== undefined && c.version < 26) throw new Error('The Google script is an old version. Deploy the new Code.gs as a New version.');
     try { sessionStorage.setItem('festPortal', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
     applyCheck(c); loadStudents(); loadSender(); tab('home');
@@ -806,43 +809,67 @@ const tz = { timeZone: 'Asia/Kolkata' };
 const fT = t => new Date(t).toLocaleString('en-IN', Object.assign({ hour: 'numeric', minute: '2-digit', hour12: true }, tz));
 const fD = t => new Date(t).toLocaleString('en-IN', Object.assign({ day: 'numeric', month: 'short' }, tz));
 const nk = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+/* time slot + exemption of one event for one group (an old save without a group counts for both) */
+const slotOf = (S, ev, g) => S && S.events ? (S.events[nk(ev) + '|' + g] || S.events[nk(ev)]) : null;
+const exOf = (S, ev, g) => S && S.exempt ? (S.exempt[nk(ev) + '|' + g] || S.exempt[nk(ev)]) : null;
+const DAYN = ['', '21 Dec', '22 Dec', '23 Dec'];
+const dayTxt = e => e && e.day ? 'Day ' + e.day : (e && e.openAt ? fD(e.openAt) : '');
 async function loadTimes() {
   try { const r = await api({ action: 'schedule' }); SCH = r.schedule; SSKEW = SCH.now - Date.now(); DIRTY = false; drawTimes(); }
   catch (e) { $('timesMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
 }
-function stateOf(name) {
-  const now = Date.now() + SSKEW, k = nk(name), x = SCH.exempt[k], e = SCH.events[k];
+function stateOf(name, g) {
+  const now = Date.now() + SSKEW, x = exOf(SCH, name, g), e = slotOf(SCH, name, g);
   if (x && now >= x.from && now < x.until) return `<span class="st-ex">⭐ open (exemption) till ${fT(x.until)}</span>`;
   if (!e || !e.openAt) return SCH.noTime === 'closed' ? '<span class="st-closed">🔒 closed (no time set)</span>' : '<span class="st-open">🟢 open (no limit)</span>';
-  if (now < e.openAt) return `<span class="st-wait">⏳ opens ${fD(e.openAt)} ${fT(e.openAt)}</span>`;
+  if (now < e.openAt) return `<span class="st-wait">⏳ opens ${dayTxt(e)} · ${fT(e.openAt)}</span>`;
   if (now > e.closeAt) return '<span class="st-closed">🔒 closed</span>';
   return `<span class="st-open">🟢 open till ${fT(e.closeAt)}</span>`;
 }
 function drawTimes() {
   $('noTime').value = SCH.noTime;
   let html = '';
+  const days = SCH.days || ['2026-12-21', '2026-12-22', '2026-12-23'];
+  const dayFromDate = d => { const i = days.indexOf(d); return i < 0 ? '' : String(i + 1); };
   (F.CATEGORIES || []).forEach(cat => {
     const evs = F.EVENTS.filter(e => e.category === cat); if (!evs.length) return;
-    html += `<tr class="cat"><td colspan="6">${esc(cat)}</td></tr>`;
-    evs.forEach(e => {
-      const s = SCH.events[nk(e.name)] || {}, x = SCH.exempt[nk(e.name)], live = x && Date.now() + SSKEW < x.until;
-      html += `<tr data-n="${esc(e.name)}"><td><b>${esc(e.name)}</b></td>
-        <td><input type="date" class="d" value="${esc(s.date || '')}"></td>
+    html += `<tr class="cat"><td colspan="7">${esc(cat)}</td></tr>`;
+    evs.forEach(e => GRPS.forEach((g, gi) => {
+      const s = slotOf(SCH, e.name, g) || {}, x = exOf(SCH, e.name, g), live = x && Date.now() + SSKEW < x.until, day = s.day ? String(s.day) : dayFromDate(s.date);
+      html += `<tr data-n="${esc(e.name)}" data-g="${esc(g)}" data-day="${day || '0'}"${gi ? ' class="g2"' : ''}><td>${gi ? '' : `<b>${esc(e.name)}</b>`}</td>
+        <td><span class="gtag">Group ${esc(g)}</span></td>
+        <td><select class="d"><option value="">—</option>${days.map((d, i) => `<option value="${i + 1}"${day === String(i + 1) ? ' selected' : ''}>Day ${i + 1} · ${esc(fD(d + 'T12:00:00+05:30'))}</option>`).join('')}</select></td>
         <td><input type="time" class="o" value="${esc(s.open || '')}"></td>
         <td><input type="time" class="c" value="${esc(s.close || '')}"></td>
-        <td>${stateOf(e.name)}</td>
-        <td>${live ? `<small>${esc(x.by)}: ${esc(x.reason)}</small> <button class="ghost sm" type="button" data-end="${esc(e.name)}">End</button>`
-                   : `<button class="ghost sm" type="button" data-ex="${esc(e.name)}">Open now…</button>`}</td></tr>`;
-    });
+        <td>${stateOf(e.name, g)}</td>
+        <td>${live ? `<small>${esc(x.by)}: ${esc(x.reason)}</small> <button class="ghost sm" type="button" data-end="${esc(e.name)}" data-g="${esc(g)}">End</button>`
+                   : `<button class="ghost sm" type="button" data-ex="${esc(e.name)}" data-g="${esc(g)}">Open now…</button>`}</td></tr>`;
+    }));
   });
   $('schedBody').innerHTML = html;
   $('timesMsg').textContent = '';
+  tmFilter();
 }
-$('schedBody').addEventListener('input', e => { const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); DIRTY = true; $('timesMsg').innerHTML = '<span class="bad">Unsaved changes</span>'; });
+/* show only one day and/or one group (hidden rows are still saved) */
+function tmFilter() {
+  const d = $('tmDay').value, g = $('tmGrp').value;
+  let cat = null, any = false;
+  [...$('schedBody').rows].forEach(tr => {
+    if (tr.classList.contains('cat')) { if (cat) cat.hidden = !any; cat = tr; any = false; return; }
+    const show = (!g || tr.dataset.g === g) && (d === '' || tr.dataset.day === d);
+    tr.hidden = !show; if (show) any = true;
+    // keep the event name visible on the first shown row of each event
+    const first = tr.querySelector('td');
+    if (show && !first.textContent && (g || d !== '')) first.innerHTML = `<b>${esc(tr.dataset.n)}</b>`;
+  });
+  if (cat) cat.hidden = !any;
+}
+$('tmDay').onchange = $('tmGrp').onchange = () => { if (DIRTY) { tmFilter(); return; } drawTimes(); };
+$('schedBody').addEventListener('input', e => { const tr = e.target.closest('tr'); if (tr) { tr.classList.add('dirty'); if (e.target.classList.contains('d')) tr.dataset.day = e.target.value || '0'; } DIRTY = true; $('timesMsg').innerHTML = '<span class="bad">Unsaved changes</span>'; });
 $('noTime').onchange = () => { DIRTY = true; $('timesMsg').innerHTML = '<span class="bad">Unsaved changes</span>'; };
 $('reloadTimes').onclick = () => { if (!DIRTY || confirm('Throw away the unsaved changes?')) loadTimes(); };
 $('saveTimes').onclick = async () => {
-  const events = [...$('schedBody').querySelectorAll('tr[data-n]')].map(tr => ({ name: tr.dataset.n, date: tr.querySelector('.d').value, open: tr.querySelector('.o').value, close: tr.querySelector('.c').value }));
+  const events = [...$('schedBody').querySelectorAll('tr[data-n]')].map(tr => ({ name: tr.dataset.n, group: tr.dataset.g, day: tr.querySelector('.d').value, open: tr.querySelector('.o').value, close: tr.querySelector('.c').value }));
   $('saveTimes').disabled = true; $('timesMsg').textContent = 'Saving…';
   try { const r = await api({ action: 'setSchedule', events, noTime: $('noTime').value }); SCH = r.schedule; SSKEW = SCH.now - Date.now(); DIRTY = false; drawTimes();
         $('timesMsg').innerHTML = '<span class="ok">✔ Saved. Scanners pick this up within a minute.</span>'; }
@@ -850,19 +877,19 @@ $('saveTimes').onclick = async () => {
   $('saveTimes').disabled = false;
 };
 $('schedBody').addEventListener('click', async e => {
-  const ex = e.target.dataset.ex, end = e.target.dataset.end;
+  const ex = e.target.dataset.ex, end = e.target.dataset.end, g = e.target.dataset.g || '';
   if (!ex && !end) return;
   if (DIRTY && !confirm('You have unsaved time changes. They will be lost if you continue. Continue?')) return;
   try {
     let r;
-    if (end) { if (!confirm('End the exemption for ' + end + '?')) return; r = await api({ action: 'exempt', event: end, end: true, gate: 'Pass portal' }); }
+    if (end) { if (!confirm('End the exemption for ' + end + ' (Group ' + g + ')?')) return; r = await api({ action: 'exempt', event: end, group: g, end: true, gate: 'Admin' }); }
     else {
-      const reason = prompt('Reason for opening ' + ex + ' now (e.g. "event delayed"):'); if (!reason || !reason.trim()) return;
+      const reason = prompt('Reason for opening ' + ex + ' (Group ' + g + ') now (e.g. "event delayed"):'); if (!reason || !reason.trim()) return;
       const minutes = prompt('Open for how many minutes? (5 to 240)', '30'); if (!minutes) return;
-      try { r = await api({ action: 'exempt', event: ex, minutes: Number(minutes), reason, epin: PIN, gate: 'Pass portal' }); }
+      try { r = await api({ action: 'exempt', event: ex, group: g, minutes: Number(minutes), reason, epin: PIN, gate: 'Admin' }); }
       catch (err) { if (!/exemption PIN/.test(err.message)) throw err;
         const epin = prompt('Exemption PIN:'); if (!epin) return;
-        r = await api({ action: 'exempt', event: ex, minutes: Number(minutes), reason, epin, gate: 'Pass portal' }); }
+        r = await api({ action: 'exempt', event: ex, group: g, minutes: Number(minutes), reason, epin, gate: 'Admin' }); }
     }
     SCH = r.schedule; SSKEW = SCH.now - Date.now(); DIRTY = false; drawTimes();
   } catch (err) { alert(err.message); }
@@ -964,8 +991,9 @@ async function esPrint() {
 function esMarks() {
   const ev = $('esEv').value; if (!ev) { alert('Choose one event first.'); return; }
   if (!ESDATA) { alert('Load the data first.'); return; }
-  const cat = catOf2(ev), grps = $('esGrp').value ? [$('esGrp').value] : GRPS, sc = ESDATA.schedule && ESDATA.schedule.events && ESDATA.schedule.events[nk(ev)];
+  const cat = catOf2(ev), grps = $('esGrp').value ? [$('esGrp').value] : GRPS;
   const pages = grps.map((g, i) => {
+    const sc = slotOf(ESDATA.schedule, ev, g);
     const by = {};
     ESDATA.rows.forEach(r => { const d = divOf(r.department); if (!d || d.group !== g) return;
       const e = r.events.find(x => nk(x.event) === nk(ev)); if (!e) return;
@@ -973,7 +1001,7 @@ function esMarks() {
     const teams = Object.keys(by).map(code => ({ code, perf: (ESDATA.perf || {})[nk(ev) + '|' + g + '|' + code] || '',
       note: by[code].every(e => !e.scans && e.absent) ? "Didn't come" : '' }));
     return marksSheetHtml({ event: ev, category: cat, group: g, teams, newPage: i > 0,
-      date: sc && sc.openAt ? new Date(sc.openAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }) : '',
+      date: sc && sc.openAt ? (sc.day ? 'Day ' + sc.day + ' · ' : '') + new Date(sc.openAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }) : '',
       time: sc && sc.openAt ? fT(sc.openAt) + ' to ' + fT(sc.closeAt) : '' });
   });
   printHtml(pages.join(''));
@@ -990,12 +1018,12 @@ function headsInit() {
 window.addEventListener('message', e => { if (e.data && e.data.headsHeight) $('headFrame').style.height = (e.data.headsHeight + 20) + 'px'; });
 
 /* ---------- scanner state chip (shared) ---------- */
-function gateChip(ev, sched) {
+function gateChip(ev, sched, g) {
   if (!sched) return '';
-  const now = sched.now || Date.now(), k = nk(ev), x = sched.exempt && sched.exempt[k], e = sched.events && sched.events[k];
+  const now = sched.now || Date.now(), x = exOf(sched, ev, g), e = slotOf(sched, ev, g);
   if (x && now >= x.from && now < x.until) return `<span class="chip b">⭐ exemption till ${fT(x.until)}</span>`;
   if (!e || !e.openAt) return sched.noTime === 'closed' ? '<span class="chip r">🔒 closed (no time)</span>' : '<span class="chip n">no time set</span>';
-  if (now < e.openAt) return `<span class="chip y">⏳ ${fD(e.openAt)} ${fT(e.openAt)}</span>`;
+  if (now < e.openAt) return `<span class="chip y">⏳ ${dayTxt(e)} · ${fT(e.openAt)}</span>`;
   if (now > e.closeAt) return '<span class="chip r">🔒 closed</span>';
   return `<span class="chip g">🟢 open till ${fT(e.closeAt)}</span>`;
 }
@@ -1042,7 +1070,7 @@ function lvRender() {
   CATLIST.filter(c => !cat || c === cat).forEach(c => {
     const evs = F.EVENTS.filter(e => e.category === c).filter(e => !only || GRPS.some(g => teamStats(e.name, g, LV).reg));
     if (!evs.length) return;
-    html += `<tr class="catrow"><td colspan="4">${esc(c)}</td></tr>` + evs.map(e => `<tr><td class="ev"><b>${esc(e.name)}</b></td><td>${gateChip(e.name, LV.schedule)}</td>${['A', 'B'].map(g => `<td>${GRPS.includes(g) ? lvCell(e.name, g) : ''}</td>`).join('')}</tr>`).join('');
+    html += `<tr class="catrow"><td colspan="4">${esc(c)}</td></tr>` + evs.map(e => `<tr><td class="ev"><b>${esc(e.name)}</b></td><td>${GRPS.map(g => `<div class="gchip"><b>${esc(g)}</b> ${gateChip(e.name, LV.schedule, g)}</div>`).join('')}</td>${['A', 'B'].map(g => `<td>${GRPS.includes(g) ? lvCell(e.name, g) : ''}</td>`).join('')}</tr>`).join('');
   });
   $('lvBody').innerHTML = html || '<tr><td colspan="4" class="muted">No events match.</td></tr>';
 }
@@ -1093,7 +1121,7 @@ function ecRender(force) {
   if (!EC) return;
   if (!force && document.activeElement && document.activeElement.classList.contains('ecperf')) return;
   const teams = ecTeams(), g = ecG();
-  $('ecTitle').innerHTML = `${esc(ecEv())} · <span class="gbadge" style="background:var(--maroon);color:#f3dfae;padding:1px 8px;border-radius:8px">GROUP ${esc(g)}</span> ${gateChip(ecEv(), EC.schedule)}`;
+  $('ecTitle').innerHTML = `${esc(ecEv())} · <span class="gbadge" style="background:var(--maroon);color:#f3dfae;padding:1px 8px;border-radius:8px">GROUP ${esc(g)}</span> ${gateChip(ecEv(), EC.schedule, g)}`;
   let reg = 0, came = 0, abs = 0, rep = 0;
   teams.forEach(t => { const st = t.members.map(ecState); reg += st.length; const c = st.filter(x => x.s === 'came').length; came += c; abs += st.filter(x => x.s === 'abs').length; if (c) rep++; });
   $('ecStats').innerHTML = `<div><b>${rep}/${teams.length}</b>Teams reported</div><div><b>${reg}</b>Registered</div><div><b style="color:#1d6b34">${came}</b>Came</div><div><b style="color:#9b1c1c">${abs}</b>Didn't come</div><div><b>${reg - came - abs}</b>Not yet</div>`;
