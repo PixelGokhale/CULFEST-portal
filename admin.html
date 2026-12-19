@@ -7,6 +7,7 @@
 <title>Desk Manager</title>
 <script src="config.js"></script>
 <script src="colpick.js"></script>
+<script src="marks.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -301,7 +302,7 @@
       <div class="sh-head">
         <div><div class="sh-title">Registration sheet · <span id="shEvent"></span> · <span class="gbadge" id="shGroup"></span></div>
           <div class="sh-sub" id="shSub"></div></div>
-        <div class="tools"><button class="small ghost" onclick="printCheckin()">🖨 Print</button><button class="small ghost" onclick="loadList()">↻ Refresh</button></div>
+        <div class="tools"><button class="small ghost" onclick="printCheckin()" title="Check-in list + judges' marks sheet">🖨 Print</button><button class="small ghost" onclick="printMarks()">⚖ Marks sheet</button><button class="small ghost" onclick="loadList()">↻ Refresh</button></div>
       </div>
       <div class="sh-stats" id="shStats"></div>
       <div class="absbar" style="display:none"><b id="absInfo2"></b>
@@ -701,6 +702,21 @@ function printSheet() {
   $('printArea').innerHTML = html;
   window.print();
 }
+/* Judges' marks sheet (big boxes, like the paper sheet) for this event + group */
+function marksOpts() {
+  const e = SCHED && SCHED.events && SCHED.events[norm(EVENT)], yr = t => new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', year: 'numeric' });
+  const teams = sheetTeams().filter(t => t.members.length).map(t => {
+    const st = t.members.map(memberState);
+    return { code: t.div.code, perf: PERF[perfKey(t.div.code)] || '', note: st.length && st.every(x => x.s === 'abs') ? "Didn't come" : '' };
+  });
+  return { event: EVENT, category: CAT, group: GROUP, venue: VENUE, teams,
+    date: e && e.openAt ? fmtD(e.openAt) + ' ' + yr(e.openAt) : '', time: e && e.openAt ? fmtT(e.openAt) + ' to ' + fmtT(e.closeAt) : '' };
+}
+function printMarks() {
+  if (!GROUP || !EVENT) return;
+  $('printArea').innerHTML = marksSheetHtml(marksOpts());
+  window.print();
+}
 /* Check-in list: Code · Perf. No. · Student Name · Roll No · Checked in? · Done by · Where · Time */
 const CK_COLS = [['code', 'Code'], ['perf', 'Perf. No.'], ['name', 'Student Name'], ['roll', 'Roll No'], ['st', 'Checked in?'], ['by', 'Done by'], ['where', 'Where'], ['time', 'Time'],
   ['ticket', 'Ticket', false], ['phone', 'Phone', false], ['dept', 'Department', false], ['sign', 'Signature', false]];
@@ -720,7 +736,8 @@ async function printCheckin() {
     <div class="pm"><span>${esc(CAT)}${VENUE ? ' · ' + esc(VENUE) : ''}</span><span>${list.length} registered · ${came} checked in · ${abs} didn't come · ${list.length - came - abs} not yet</span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))} by ${esc(GATE)}</span></div>
     <table><thead><tr>${cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>` +
     (list.map(x => '<tr>' + cols.map(c => `<td${c[0] === 'sign' ? ' style="min-width:120px"' : ''}>${c[0] === 'code' ? '<b>' + esc(x.code) + '</b>' : esc(x[c[0]])}</td>`).join('') + '</tr>').join('')
-      || `<tr><td colspan="${cols.length}">No registrations for this event and group.</td></tr>`) + '</tbody></table>';
+      || `<tr><td colspan="${cols.length}">No registrations for this event and group.</td></tr>`) + '</tbody></table>' +
+    marksSheetHtml(Object.assign(marksOpts(), { newPage: true }));   // the judges' marks sheet comes out on the next page
   window.print();
 }
 function sheetCsv() {
