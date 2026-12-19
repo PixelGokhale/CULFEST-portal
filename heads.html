@@ -69,6 +69,24 @@
   .res { width: 100%; border-collapse: collapse; font-size: 13px; } .res td, .res th { padding: 6px; border-bottom: 1px solid #f1e6d2; text-align: center; }
   .res th { font-size: 11px; color: var(--maroon); text-transform: uppercase; }
   .gch { white-space: nowrap; margin-left: 6px; } .gch b { font-size: 12px; }
+  .days { display: flex; gap: 8px; margin: 4px 0 12px; flex-wrap: wrap; }
+  .days button { background: var(--paper); color: var(--maroon); border: 1.5px solid var(--line); padding: 8px 14px; }
+  .days button.on { background: var(--maroon); color: #f3dfae; border-color: var(--maroon); } .days button small { display: block; font-weight: 500; font-size: 11px; }
+  h2.sec { font: 800 18px Cinzel, serif; color: var(--maroon); margin: 18px 2px 8px; }
+  .vboard { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .vb { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 13px; }
+  .vb .vn { font-weight: 800; color: var(--maroon); margin-bottom: 4px; } .vb .now { color: #1d6b34; font-weight: 700; } .vb .nx { color: var(--muted); margin-top: 3px; }
+  .slot { background: var(--paper); border: 1.5px solid var(--line); border-radius: 14px; margin-bottom: 10px; overflow: hidden; }
+  .slot.live { border-color: #1d6b34; box-shadow: 0 0 0 2px rgba(29,107,52,.15); } .slot.done { opacity: .8; }
+  .slot-h { display: grid; grid-template-columns: 112px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; cursor: pointer; }
+  @media (max-width: 640px) { .slot-h { grid-template-columns: 1fr; } }
+  .slot-h .tm { font: 800 14px Cinzel, serif; color: var(--maroon); line-height: 1.3; }
+  .slot-h .en { font: 800 17px Cinzel, serif; color: var(--maroon); } .slot-h .meta { font-size: 13px; color: var(--muted); }
+  .pill { display: inline-block; border-radius: 99px; padding: 1px 9px; font-size: 12px; font-weight: 700; background: #efe9df; color: #7d5a46; margin-right: 4px; }
+  .pill.F { background: var(--maroon); color: #f3dfae; } .pill.v { background: #e8eefc; color: #1e3a8a; }
+  .st { text-align: right; font-size: 12px; } @media (max-width: 640px) { .st { text-align: left; } }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-right: 4px; animation: pulse 1.2s infinite; }
+  .tagO { display: inline-block; background: #2f5d8a; color: #fff; border-radius: 6px; padding: 0 6px; font-size: 10px; font-weight: 800; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -90,7 +108,12 @@
     <button id="logout" type="button">Log out</button>
   </div>
   <div class="sum" id="sum"></div>
+  <h2 class="sec">📍 Venues right now</h2>
+  <div class="vboard" id="vboard"></div>
+  <h2 class="sec">🗓 Time table</h2>
+  <div class="days" id="days"></div>
   <div id="list"></div>
+  <div id="noslot"></div>
 </div>
 
 <script>
@@ -100,7 +123,8 @@ const nk = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-
 const Q = new URLSearchParams(location.search), EMBED = Q.get('embed') === '1';
 if (EMBED) document.body.classList.add('embed');
 document.querySelectorAll('.fest-name').forEach(e => e.textContent = F.NAME || 'Culfest');
-const DIV = F.DIVISIONS || [], GRPS = [...new Set(DIV.map(d => d.group))];
+let DIV = F.DIVISIONS || [];
+const GL = { A: 'Group A · semi-final', B: 'Group B · semi-final', AB: 'Group A + B · semi-final', F: 'FINAL' };
 const CATS = F.CATEGORIES || [...new Set(F.EVENTS.map(e => e.category))];
 const ICON = { Music: '🎵', Literary: '📚', Dance: '💃', Dramatics: '🎭', 'Fine Arts': '🎨' };
 const divOf = dept => DIV.find(d => nk(d.dept) === nk(dept) || nk(d.name) === nk(dept) || nk(d.code) === nk(dept)) || null;
@@ -123,14 +147,14 @@ async function load(first) {
   try {
     let r = await api({ action: 'head', category: CAT, events: evsOf(CAT) });
     if (first) {
-      if (!(r.version >= 19)) throw new Error('The Google Apps Script is an old version: deploy a New version.');
+      if (!(r.version >= 27)) throw new Error('The Google Apps Script is an old version: deploy a New version.');
       if (r.locked && r.category !== CAT) { CAT = r.category; r = await api({ action: 'head', category: CAT, events: evsOf(CAT) }); }
       else if (!r.locked && !CATS.includes(CAT)) { CAT = CATS[0]; r = await api({ action: 'head', category: CAT, events: evsOf(CAT) }); }
       if (!r.locked) { $('catSel').hidden = false; $('catSel').innerHTML = CATS.map(c => `<option ${c === CAT ? 'selected' : ''}>${esc(c)}</option>`).join(''); }
       try { sessionStorage.setItem('headPin', PIN); } catch (_) {}
       $('login').style.display = 'none'; $('app').style.display = 'block';
     }
-    D = r; AT = Date.now(); render();
+    D = r; AT = Date.now(); if (r.divisions && r.divisions.length) DIV = r.divisions; render();
   } catch (e) {
     if (first) { $('login').style.display = 'block'; $('app').style.display = 'none'; $('loginErr').textContent = e.message; }
     else $('ago').innerHTML = '<span style="color:#ffd2cc">' + esc(e.message) + '</span>';
@@ -147,56 +171,84 @@ if (EMBED) $('logout').hidden = true;
 setInterval(() => { if ($('app').style.display === 'block' && !document.hidden) load(false); }, 15000);
 setInterval(() => { if (AT) { const s = Math.round((Date.now() - AT) / 1000); $('ago').textContent = 'Live · ' + (s < 3 ? 'just now' : s + ' s ago'); } }, 1000);
 
-function gate(ev) { return GRPS.map(g => `<span class="gch"><b>${esc(g)}</b> ${gate1(ev, g)}</span>`).join(' '); }
-function gate1(ev, g) {
-  const s = D.schedule, now = s.now || Date.now(), k = nk(ev),
-    x = s.exempt && (s.exempt[k + '|' + g] || s.exempt[k]), e = s.events && (s.events[k + '|' + g] || s.events[k]);
-  if (x && now >= x.from && now < x.until) return `<span class="chip b">⭐ exemption till ${fT(x.until)}</span>`;
-  if (!e || !e.openAt) return s.noTime === 'closed' ? '<span class="chip r">🔒 closed</span>' : '<span class="chip n">no time set</span>';
-  if (now < e.openAt) return `<span class="chip y">⏳ ${e.day ? 'Day ' + e.day : fD(e.openAt)} · ${fT(e.openAt)}</span>`;
-  if (now > e.closeAt) return '<span class="chip r">🔒 closed</span>';
-  return `<span class="chip g2">🟢 open till ${fT(e.closeAt)}</span>`;
+let DAY = 0;
+const slotsOf = () => Object.values((D.schedule || {}).events || {}).filter(e => e.openAt && evsOf(CAT).some(n => nk(n) === nk(e.name)));
+function phase(e) {
+  const now = D.now || Date.now(), s = D.schedule || {}, x = s.exempt && s.exempt[nk(e.name) + '|' + e.group];
+  if (x && now >= x.from && now < x.until) return { k: 'live', t: `<span class="chip b">⭐ open by exemption till ${fT(x.until)}</span>` };
+  if (now < e.openAt) return { k: 'up', t: `<span class="chip y">⏳ Upcoming · ${fT(e.openAt)}</span>` };
+  if (now > e.closeAt) return { k: 'done', t: '<span class="chip n">✓ Done</span>' };
+  return { k: 'live', t: `<span class="chip g2"><span class="live-dot"></span>LIVE NOW · till ${fT(e.closeAt)}</span>` };
 }
-function state(e) { return e.scans ? 'came' : e.absent ? 'abs' : 'pen'; }
+const state = e => e.scans ? 'came' : e.absent ? 'abs' : 'pen';
+/* the teams in one slot: Group A / B / both (AB) for a semi-final, everyone with a FINALS pass for the final */
 function teamsOf(ev, g) {
-  return DIV.filter(d => d.group === g).map(d => {
-    const m = [];
-    D.rows.forEach(r => { const x = divOf(r.department); if (!x || x.code !== d.code) return; const e = r.events.find(y => nk(y.event) === nk(ev)); if (e) m.push({ r, e, s: state(e) }); });
-    m.sort((a, b) => a.r.name.localeCompare(b.r.name));
-    return { d, m, no: D.perf[nk(ev) + '|' + g + '|' + d.code] || '' };
+  const round = g === 'F' ? 'F' : 'SF', by = {};
+  D.rows.forEach(r => {
+    if ((r.round || 'SF') !== round) return;
+    const grp = r.group || (divOf(r.code || r.department) || {}).group || '';
+    if (g === 'A' || g === 'B' ? grp !== g : g === 'AB' ? !['A', 'B'].includes(grp) : false) return;
+    const e = r.events.find(y => nk(y.event) === nk(ev)); if (!e) return;
+    const code = r.code || (divOf(r.department) || {}).code || '?';
+    (by[code] = by[code] || []).push({ r, e, s: state(e) });
   });
+  return Object.keys(by).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(code => {
+    const m = by[code].sort((a, b) => a.r.name.localeCompare(b.r.name));
+    return { code, d: divOf(code), m, other: m.some(y => y.r.source === 'Other'), no: D.perf[nk(ev) + '|' + g + '|' + code] || (g !== 'F' ? D.perf[nk(ev) + '|AB|' + code] : '') || '' };
+  });
+}
+function stats(t) {
+  const n = t.reduce((a, x) => a + x.m.length, 0), c = t.reduce((a, x) => a + x.m.filter(y => y.s === 'came').length, 0), a = t.reduce((s, x) => s + x.m.filter(y => y.s === 'abs').length, 0);
+  return { n, c, a, teams: t.length, rep: t.filter(x => x.m.some(y => y.s === 'came')).length, perf: t.filter(x => x.no).length };
 }
 function render() {
   if (!D) return;
   $('catIcon').textContent = ICON[CAT] || '⭐'; $('catName').textContent = CAT;
-  const evs = evsOf(CAT);
-  let reg = 0, came = 0, abs = 0;
-  D.rows.forEach(r => r.events.forEach(e => { reg++; if (e.scans) came++; else if (e.absent) abs++; }));
-  $('sum').innerHTML = `<div><b>${evs.length}</b>Events</div><div><b>${reg}</b>Registrations</div><div><b style="color:#1d6b34">${came}</b>Came</div><div><b style="color:#9b1c1c">${abs}</b>Didn't come</div><div><b>${D.rows.length}</b>Students</div>`;
-  $('list').innerHTML = evs.map(ev => `<div class="ev"><div class="ev-h"><b>${esc(ev)}</b>${gate(ev)}</div>
-    <div class="grps">${GRPS.map(g => { const t = teamsOf(ev, g), n = t.reduce((a, x) => a + x.m.length, 0), c = t.reduce((a, x) => a + x.m.filter(y => y.s === 'came').length, 0),
-        a = t.reduce((s, x) => s + x.m.filter(y => y.s === 'abs').length, 0), teams = t.filter(x => x.m.length).length, rep = t.filter(x => x.m.some(y => y.s === 'came')).length,
-        perf = t.filter(x => x.no).length;
-      return `<div class="g ${OPEN === ev + '|' + g ? 'on' : ''}" data-k="${esc(ev + '|' + g)}"><div class="t">Group ${esc(g)}</div>
-        <div class="n">${n ? `<b>${n}</b> registered · <span class="ok">${c} came</span>${a ? ` · <span class="bad">${a} absent</span>` : ''}` : '<span class="muted">No registrations</span>'}</div>
-        ${n ? `<span class="chip ${rep ? (rep === teams ? 'g2' : 'y') : 'n'}">${rep}/${teams} teams reported</span><span class="chip ${perf ? 'b' : 'n'}">${perf} Perf. No.</span>` : ''}
-</div>`; }).join('')}</div>
-    ${OPEN.startsWith(ev + '|') ? detail(ev, OPEN.split('|')[1]) : ''}</div>`).join('');
+  const evs = evsOf(CAT), slots = slotsOf(), days = (D.schedule && D.schedule.days) || ['2026-12-21', '2026-12-22', '2026-12-23'];
+  const sf = D.rows.filter(r => (r.round || 'SF') === 'SF'), fin = D.rows.filter(r => r.round === 'F');
+  let reg = 0, came = 0; sf.forEach(r => r.events.forEach(e => { reg++; if (e.scans) came++; }));
+  const finN = fin.reduce((a, r) => a + r.events.length, 0), oth = new Set(fin.filter(r => r.source === 'Other').map(r => r.code)).size;
+  $('sum').innerHTML = `<div><b>${evs.length}</b>Events</div><div><b>${reg}</b>Registrations</div><div><b style="color:#1d6b34">${came}</b>Came (semi-finals)</div><div><b>${finN}</b>Finalists</div><div><b>${oth}</b>Other-college teams</div>`;
+  // venues right now
+  const now = D.now || Date.now(), venues = [...new Set(slots.map(e => e.venue).filter(Boolean))].sort();
+  $('vboard').innerHTML = venues.map(v => {
+    const vs = slots.filter(e => e.venue === v).sort((a, b) => a.openAt - b.openAt), cur = vs.filter(e => phase(e).k === 'live'), nxt = vs.find(e => e.openAt > now);
+    return `<div class="vb"><div class="vn">📍 ${esc(v)}</div>${cur.length ? cur.map(e => `<div class="now"><span class="live-dot"></span>${esc(e.name)} · ${esc(GL[e.group])}</div>`).join('') : '<div class="muted">Nothing of yours right now</div>'}
+      ${nxt ? `<div class="nx">Next: <b>${esc(nxt.name)}</b> · ${esc(GL[nxt.group])}<br>Day ${esc(nxt.day)}, ${esc(fT(nxt.openAt))}</div>` : ''}</div>`;
+  }).join('') || '<p class="muted">No time slots are set for your events yet.</p>';
+  // day tabs (default: today, else the next fest day)
+  if (!DAY) { const today = new Date(now).toLocaleDateString('en-CA', tz); DAY = (days.indexOf(today) + 1) || (days.findIndex(d => d >= today) + 1) || 1; }
+  $('days').innerHTML = days.map((d, i) => { const n = slots.filter(e => Number(e.day) === i + 1).length;
+    return `<button type="button" data-d="${i + 1}" class="${DAY === i + 1 ? 'on' : ''}">Day ${i + 1}<small>${esc(fD(new Date(d + 'T12:00:00+05:30').getTime()))} · ${n} slot${n === 1 ? '' : 's'}</small></button>`; }).join('');
+  const mine = slots.filter(e => Number(e.day) === DAY).sort((a, b) => a.openAt - b.openAt || a.name.localeCompare(b.name));
+  $('list').innerHTML = mine.map(e => {
+    const k = nk(e.name) + '|' + e.group, p = phase(e), t = teamsOf(e.name, e.group), s = stats(t);
+    return `<div class="slot ${p.k}"><div class="slot-h" data-k="${esc(k)}">
+      <div class="tm">${esc(fT(e.openAt))}<br><small>to ${esc(fT(e.closeAt))}</small></div>
+      <div><div class="en">${esc(e.name)}</div><div class="meta"><span class="pill ${e.group === 'F' ? 'F' : ''}">${esc(GL[e.group])}</span>${e.venue ? `<span class="pill v">📍 ${esc(e.venue)}</span>` : ''}</div></div>
+      <div class="st">${p.t}<br>${s.n ? `<b>${s.n}</b> ${e.group === 'F' ? 'finalists' : 'registered'} · <span class="ok">${s.c} came</span>${s.a ? ` · <span class="bad">${s.a} absent</span>` : ''}<br>
+        <span class="chip ${s.rep ? (s.rep === s.teams ? 'g2' : 'y') : 'n'}">${s.rep}/${s.teams} teams reported</span><span class="chip ${s.perf ? 'b' : 'n'}">${s.perf} Perf. No.</span>`
+        : `<span class="muted">${e.group === 'F' ? 'Finalists not added yet' : 'No registrations'}</span>`}</div></div>
+      ${OPEN === k ? detail(e, t) : ''}</div>`;
+  }).join('') || '<p class="muted">None of your events is on this day.</p>';
+  const noSlot = evs.filter(n => !slots.some(e => nk(e.name) === nk(n)));
+  $('noslot').innerHTML = noSlot.length ? `<p class="muted" style="font-size:13px">No time slot set yet: ${noSlot.map(esc).join(' · ')}</p>` : '';
   sendHeight();
 }
-function detail(ev, g) {
-  const t = teamsOf(ev, g);
-  const teamHtml = t.filter(x => x.m.length).map(x => `<div class="team"><div class="team-h"><span class="tc">${esc(x.d.code)}</span><span class="sp"></span>
+function detail(e, t) {
+  const teamHtml = t.map(x => `<div class="team"><div class="team-h"><span class="tc">${esc(x.code)}</span>${x.other ? '<span class="tagO">OTHER COLLEGE</span>' : ''}<span class="sp"></span>
       <span><span class="ok">${x.m.filter(y => y.s === 'came').length}</span>/${x.m.length} came${x.no ? ' · Perf. No. <b>' + esc(x.no) + '</b>' : ''}</span></div>
-    <table>${x.m.map(y => `<tr><td><b>${esc(y.r.name)}</b><br><small class="muted">${esc(y.r.ticket)}${y.r.roll ? ' · ' + esc(y.r.roll) : ''}</small></td><td>${esc(y.r.phone || '')}</td>
+    <table>${x.m.map(y => `<tr><td><b>${esc(y.r.name)}</b><br><small class="muted">${esc(y.r.ticket)}${y.r.roll ? ' · ' + esc(y.r.roll) : ''}${x.other ? ' · ' + esc(y.r.department) : ''}</small></td><td>${esc(y.r.phone || '')}</td>
       <td>${y.s === 'came' ? `<span class="ok">✓ Came</span><br><small class="muted">${esc([y.e.first && y.e.first.by, y.e.first && y.e.first.venue, y.e.first && y.e.first.time].filter(Boolean).join(' · '))}</small>` : y.s === 'abs' ? '<span class="bad">✗ Didn\'t come</span>' : '<span class="muted">Not yet</span>'}</td></tr>`).join('')}</table></div>`).join('')
-    || '<p class="muted">No registrations in this group.</p>';
+    || `<p class="muted">${e.group === 'F' ? 'The finalists have not been added yet.' : 'No registrations for this slot.'}</p>`;
   const ord = t.filter(x => x.no).sort((a, b) => (parseFloat(a.no) || 1e9) - (parseFloat(b.no) || 1e9));
-  return `<div class="det"><div class="det-grid"><div><h4>Teams · Group ${esc(g)}</h4>${teamHtml}</div><div>
-      <h4>🎤 Performance order</h4>${ord.length ? ord.map(x => `<div class="ord"><div class="num">${esc(x.no)}</div><b>${esc(x.d.code)}</b><span class="muted">${x.m.some(y => y.s === 'came') ? '✓ reported' : 'not reported'}</span></div>`).join('') : '<p class="muted">No Perf. Nos. yet.</p>'}
+  const next = ord.find(x => !x.m.some(y => y.s === 'came') && !x.m.every(y => y.s === 'abs'));
+  return `<div class="det"><div class="det-grid"><div><h4>Teams</h4>${teamHtml}</div><div>
+      <h4>🎤 Performance order</h4>${ord.length ? ord.map(x => `<div class="ord"><div class="num">${esc(x.no)}</div><b>${esc(x.code)}</b><span class="muted">${x.m.some(y => y.s === 'came') ? '✓ reported' : x.m.every(y => y.s === 'abs') ? "✗ didn't come" : x === next ? '⏳ waiting' : 'not reported'}</span></div>`).join('') : '<p class="muted">No Perf. Nos. yet.</p>'}
     </div></div></div>`;
 }
-$('list').onclick = e => { const gEl = e.target.closest('.g'); if (!gEl) return; OPEN = OPEN === gEl.dataset.k ? '' : gEl.dataset.k; render(); };
+$('list').onclick = e => { const h = e.target.closest('.slot-h'); if (!h) return; OPEN = OPEN === h.dataset.k ? '' : h.dataset.k; render(); };
+$('days').onclick = e => { const b = e.target.closest('button'); if (!b) return; DAY = Number(b.dataset.d); OPEN = ''; render(); };
 </script>
 </body>
 </html>
