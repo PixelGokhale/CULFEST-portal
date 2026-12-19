@@ -107,7 +107,9 @@
 const F = window.FEST, $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
-const DIV = F.DIVISIONS || [], GROUPS = [...new Set(DIV.map(d => d.group))];
+let DIV = F.DIVISIONS || [];
+const GROUPS = ['A', 'B', 'F'];   // Group A, Group B, Finals (an event held for both groups together shows both on A and B)
+const gl = g => g === 'F' ? 'FINALS' : g === 'AB' ? 'GROUP A + B' : 'GROUP ' + g;
 const CATS = F.CATEGORIES || [...new Set(F.EVENTS.map(e => e.category))];
 document.querySelectorAll('.fest-name').forEach(e => e.textContent = F.NAME || 'Culfest');
 let PIN = '', CAT = '', EVENT = '', GROUP = '', DATA = null, lastOk = 0, prevPerf = {}, timer = null, inFlight = false;
@@ -116,7 +118,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 function fillCats(sel) { sel.innerHTML = CATS.map(c => `<option>${esc(c)}</option>`).join(''); }
 function fillEvents(sel, cat) { sel.innerHTML = F.EVENTS.filter(e => e.category === cat).map(e => `<option>${esc(e.name)}</option>`).join(''); }
 function groupBtns(el, onPick) {
-  el.innerHTML = GROUPS.map(g => `<button type="button" data-g="${esc(g)}">Group ${esc(g)}</button>`).join('');
+  el.innerHTML = GROUPS.map(g => `<button type="button" data-g="${esc(g)}">${g === 'F' ? 'Finals' : 'Group ' + esc(g)}</button>`).join('');
   el.onclick = e => { const b = e.target.closest('button'); if (b) onPick(b.dataset.g); };
 }
 const markGroup = (el, g) => el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.g === g));
@@ -138,8 +140,8 @@ $('go').onclick = async () => {
   if (!PIN) { $('err').textContent = 'Enter the PIN.'; return; }
   $('err').textContent = 'Checking…';
   try {
-    DATA = await api({ action: 'anchor', pin: PIN }); lastOk = Date.now();
-    if (!(DATA.version >= 14)) $('err').textContent = 'The Google Apps Script is an old version: deploy a New version.';
+    DATA = await api({ action: 'anchor', pin: PIN }); lastOk = Date.now(); if (DATA.divisions && DATA.divisions.length) DIV = DATA.divisions;
+    if (!(DATA.version >= 27)) $('err').textContent = 'The Google Apps Script is an old version: deploy a New version.';
     try { sessionStorage.setItem('anchorPin', PIN); } catch (_) {}
     $('login').style.display = 'none'; $('app').style.display = 'block';
     fillCats($('cat2')); $('cat2').value = CAT; fillEvents($('ev2'), CAT); $('ev2').value = EVENT;
@@ -158,7 +160,7 @@ async function poll() {
   clearTimeout(timer);
   if (!inFlight) {
     inFlight = true;
-    try { DATA = await api({ action: 'anchor', pin: PIN }); lastOk = Date.now(); render(); } catch (_) {}
+    try { DATA = await api({ action: 'anchor', pin: PIN }); lastOk = Date.now(); if (DATA.divisions && DATA.divisions.length) DIV = DATA.divisions; render(); } catch (_) {}
     inFlight = false;
   }
   timer = setTimeout(poll, document.hidden ? 15000 : 4000);
@@ -174,11 +176,14 @@ setInterval(() => {
 const doneKey = () => 'anchorDone|' + norm(EVENT) + '|' + GROUP;
 function render(first) {
   if (!DATA || !EVENT) return;
-  $('hEv').textContent = EVENT; $('hGp').textContent = 'GROUP ' + GROUP;
+  const G = GROUP !== 'F' && (DATA.both || []).includes(norm(EVENT)) ? 'AB' : GROUP;   // both groups together
+  $('hEv').textContent = EVENT; $('hGp').textContent = gl(G);
   const done = new Set(store.get(doneKey(), []));
-  const teams = DIV.filter(d => d.group === GROUP).map(d => {
-    const k = norm(EVENT) + '|' + norm(d.dept);
-    return { d, no: DATA.perf[norm(EVENT) + '|' + GROUP + '|' + d.code] || '', reg: DATA.reg[k] || 0, came: DATA.came[k] || 0, abs: DATA.abs[k] || 0 };
+  const divs = G === 'F' ? ((DATA.fteams || {})[norm(EVENT)] || []).map(c => DIV.find(d => d.code === c) || { code: c, dept: c, name: c })
+             : DIV.filter(d => G === 'AB' ? ['A', 'B'].includes(d.group) : d.group === G);
+  const teams = divs.map(d => {
+    const k = G === 'F' ? 'F|' + norm(EVENT) + '|' + d.code : norm(EVENT) + '|' + norm(d.dept);
+    return { d, no: DATA.perf[norm(EVENT) + '|' + G + '|' + d.code] || '', reg: DATA.reg[k] || 0, came: DATA.came[k] || 0, abs: DATA.abs[k] || 0 };
   });
   const numd = teams.filter(t => t.no).sort((a, b) => (parseFloat(a.no) || 1e9) - (parseFloat(b.no) || 1e9) || String(a.no).localeCompare(String(b.no)));
   const rest = teams.filter(t => !t.no && t.reg);
@@ -203,7 +208,7 @@ $('list').onclick = e => {
   const done = new Set(store.get(doneKey(), [])), c = s.dataset.code;
   done.has(c) ? done.delete(c) : done.add(c); store.set(doneKey(), [...done]); render(true);
 };
-$('reset').onclick = () => { if (confirm('Clear all “performed” marks for ' + EVENT + ' · Group ' + GROUP + '?')) { store.set(doneKey(), []); render(true); } };
+$('reset').onclick = () => { if (confirm('Clear all “performed” marks for ' + EVENT + ' · ' + gl(GROUP) + '?')) { store.set(doneKey(), []); render(true); } };
 </script>
 </body>
 </html>
