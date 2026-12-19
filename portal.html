@@ -8,6 +8,7 @@
 <script src="config.js"></script>
 <script src="groups.js"></script>
 <script src="colpick.js"></script>
+<script src="marks.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -335,6 +336,7 @@
         <button class="ghost" id="esLoad" type="button">↻ Load</button>
         <button class="gold" id="esXlsx" type="button">⬇ Download Excel</button>
         <button class="ghost" id="esPrint" type="button">🖨 Print</button>
+        <button class="ghost" id="esMarks" type="button">⚖ Marks sheet</button>
       </div>
       <p id="esSum" class="muted" style="margin:10px 0"></p>
       <div class="tablewrap"><table class="es-t"><thead><tr><th>Event</th><th>Category</th><th>Group</th><th>Code</th><th>Name</th><th>Roll No</th><th>Events Registered</th><th>Scanned By</th><th>Scanned At</th><th>Scan Time</th><th>Status</th></tr></thead><tbody id="esBody"></tbody></table></div>
@@ -896,7 +898,7 @@ function esInit() {
     $('esGrp').innerHTML = '<option value="">Both groups</option>' + GRPS.map(g => `<option value="${esc(g)}">Group ${esc(g)}</option>`).join('');
     $('esCat').onchange = () => { fillEv($('esCat'), $('esEv'), true); esRender(); };
     $('esEv').onchange = $('esGrp').onchange = esRender;
-    $('esLoad').onclick = esLoad; $('esXlsx').onclick = esXlsx; $('esPrint').onclick = esPrint;
+    $('esLoad').onclick = esLoad; $('esXlsx').onclick = esXlsx; $('esPrint').onclick = esPrint; $('esMarks').onclick = esMarks;
     esInit.done = true;
   }
   esLoad();
@@ -956,6 +958,25 @@ async function esPrint() {
   printHtml((cols.length > 6 ? '<style>@page { size: A4 landscape; }</style>' : '') + head(title, `<span>${rows.length} registration(s)</span><span>Printed ${esc(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }))}</span>`) +
     '<table><thead><tr>' + cols.map(c => `<th>${esc(c[1])}</th>`).join('') + '</tr></thead><tbody>' +
     rows.map(r => '<tr>' + idx.map(i => `<td class="${[0, 4, 6].includes(i) ? 'l' : ''}">${esc(r[i])}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
+}
+
+/* judges' marks sheet (big boxes) for one event: one page per group */
+function esMarks() {
+  const ev = $('esEv').value; if (!ev) { alert('Choose one event first.'); return; }
+  if (!ESDATA) { alert('Load the data first.'); return; }
+  const cat = catOf2(ev), grps = $('esGrp').value ? [$('esGrp').value] : GRPS, sc = ESDATA.schedule && ESDATA.schedule.events && ESDATA.schedule.events[nk(ev)];
+  const pages = grps.map((g, i) => {
+    const by = {};
+    ESDATA.rows.forEach(r => { const d = divOf(r.department); if (!d || d.group !== g) return;
+      const e = r.events.find(x => nk(x.event) === nk(ev)); if (!e) return;
+      (by[d.code] = by[d.code] || []).push(e); });
+    const teams = Object.keys(by).map(code => ({ code, perf: (ESDATA.perf || {})[nk(ev) + '|' + g + '|' + code] || '',
+      note: by[code].every(e => !e.scans && e.absent) ? "Didn't come" : '' }));
+    return marksSheetHtml({ event: ev, category: cat, group: g, teams, newPage: i > 0,
+      date: sc && sc.openAt ? new Date(sc.openAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' }) : '',
+      time: sc && sc.openAt ? fT(sc.openAt) + ' to ' + fT(sc.closeAt) : '' });
+  });
+  printHtml(pages.join(''));
 }
 
 /* ---------- event heads: shown inside this page ---------- */
