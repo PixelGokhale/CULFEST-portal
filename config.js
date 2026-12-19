@@ -134,7 +134,7 @@ window.FEST = {
     { name: 'Western Group Song',                  category: 'Music' },
     { name: 'Western Solo Song',                   category: 'Music' },
     { name: 'Indian Group Song',                   category: 'Music' },
-    { name: 'Indian Solo Song',                    category: 'Music' },
+    { name: 'Indian Light Vocal Solo Song',                    category: 'Music' },
     { name: 'Jugalbandhi (Instrumental)',          category: 'Music' },
     // DANCE
     { name: 'Indian Folk Dance',                   category: 'Dance' },
