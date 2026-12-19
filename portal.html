@@ -197,10 +197,18 @@
   #senderBox label { display:block; font-weight:600; font-size:14px; margin:10px 0 4px; }
   #senderBox input, #senderBox select { width:100%; }
   #senderBox .muted { font-size:13px; }
-  #schedT td, #schedT th { white-space: nowrap; }
-  #schedT input[type=date], #schedT input[type=time] { padding: 6px 8px; font-size: 14px; width: auto; }
-  #schedT tr.cat td { background: #f3e6cc; font-weight: 800; color: var(--maroon); font-family: Cinzel, serif; }
-  #schedT tr.dirty td { background: #fff8e6; }
+  .tday { border: 1px solid var(--line); border-radius: 14px; margin: 16px 0; overflow: hidden; background: #fff; }
+  .tday-h { display: flex; gap: 14px; align-items: baseline; padding: 12px 16px; background: linear-gradient(135deg, #6b1a24, #4a0f17); color: #f3dfae; }
+  .tday-h b { font-family: Cinzel, serif; font-size: 20px; color: #fff; } .tday-h small { margin-left: auto; opacity: .85; }
+  .tday .tablewrap { border: 0; border-radius: 0; margin: 0; }
+  .tdt { width: 100%; } .tdt td, .tdt th { white-space: nowrap; vertical-align: middle; }
+  .tdt th.gh { text-align: center; background: #f3e6cc; color: var(--maroon); }
+  .tdt td.gs { border-left: 2px solid #ecdcc0; }
+  .tdt input[type=time] { padding: 6px 8px; font-size: 14px; width: auto; }
+  .tdt td.st { font-size: 13px; min-width: 150px; white-space: normal; }
+  .tdt tr.dirty td { background: #fff8e6; }
+  .tadd { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #fbf5ea; border-top: 1px solid var(--line); }
+  .tadd select { max-width: 320px; } .btnlink { text-decoration: none; display: inline-block; padding: 6px 12px; border: 1px solid var(--maroon); border-radius: 10px; color: var(--maroon); font-weight: 700; }
   .st-open { color: #1d6b34; font-weight: 700; } .st-closed { color: #9b1c1c; font-weight: 700; } .st-wait { color: #8a5a00; font-weight: 700; } .st-ex { color: #1e3a8a; font-weight: 700; }
 </style>
 </head>
@@ -427,20 +435,18 @@
   <div id="v-times" hidden>
     <div class="card">
       <h3>Scanner times</h3>
-      <p class="muted" style="margin-top:0">Each event has its own time for <b>Group A</b> and <b>Group B</b>. Pick the day (Day 1 = 21 Dec, Day 2 = 22 Dec, Day 3 = 23 Dec) and the <b>Opens</b> and <b>Closes</b> time (India time). The scanner for that group works only in that slot. Scanners update within a minute. Leave a row empty for no time limit.</p>
+      <p class="muted" style="margin-top:0">Set the times day by day. Under each day, add the events held that day and fill the <b>Opens</b> and <b>Closes</b> time for <b>Group A</b> and <b>Group B</b> (India time). Leave a group empty if it is not on that day. The scanner for that group works only in its slot. Scanners update within a minute.</p>
       <div class="toolbar" style="margin-bottom:10px">
+        <span id="tmJump"></span>
         <label style="display:flex;gap:8px;align-items:center;font-weight:600">Events with no time set are
           <select id="noTime"><option value="open">always open</option><option value="closed">closed</option></select></label>
-        <select id="tmDay"><option value="">All days</option><option value="1">Day 1 · 21 Dec</option><option value="2">Day 2 · 22 Dec</option><option value="3">Day 3 · 23 Dec</option><option value="0">Day not set</option></select>
-        <select id="tmGrp"><option value="">Both groups</option><option value="A">Group A</option><option value="B">Group B</option></select>
         <button class="gold" id="saveTimes" type="button">💾 Save times</button>
         <button class="ghost" id="reloadTimes" type="button">↻ Reload</button>
         <span id="timesMsg"></span>
       </div>
-      <div class="tablewrap" style="max-height:none">
-        <table id="schedT"><thead><tr><th>Event</th><th>Group</th><th>Day</th><th>Opens</th><th>Closes</th><th>Scanner now</th><th>Exemption</th></tr></thead><tbody id="schedBody"></tbody></table>
-      </div>
-      <p class="muted" style="font-size:13px">An exemption opens a closed scanner for a set number of minutes (for example if an event is delayed). Volunteers can also do it from the scanner with the exemption PIN. Every exemption is recorded in the “Scanner Log” sheet.</p>
+      <div id="tmDays"></div>
+      <div id="tmUnset" class="muted" style="font-size:13px;margin-top:12px"></div>
+      <p class="muted" style="font-size:13px">“Open now…” opens a closed scanner for a set number of minutes (for example if an event is delayed). Volunteers can also do it from the scanner with the exemption PIN. Every exemption is recorded in the “Scanner Log” sheet.</p>
     </div>
   </div>
 
@@ -822,62 +828,93 @@ function stateOf(name, g) {
   const now = Date.now() + SSKEW, x = exOf(SCH, name, g), e = slotOf(SCH, name, g);
   if (x && now >= x.from && now < x.until) return `<span class="st-ex">⭐ open (exemption) till ${fT(x.until)}</span>`;
   if (!e || !e.openAt) return SCH.noTime === 'closed' ? '<span class="st-closed">🔒 closed (no time set)</span>' : '<span class="st-open">🟢 open (no limit)</span>';
-  if (now < e.openAt) return `<span class="st-wait">⏳ opens ${dayTxt(e)} · ${fT(e.openAt)}</span>`;
+  if (now < e.openAt) return `<span class="st-wait">⏳ opens ${fT(e.openAt)}</span>`;
   if (now > e.closeAt) return '<span class="st-closed">🔒 closed</span>';
   return `<span class="st-open">🟢 open till ${fT(e.closeAt)}</span>`;
 }
 function drawTimes() {
   $('noTime').value = SCH.noTime;
-  let html = '';
   const days = SCH.days || ['2026-12-21', '2026-12-22', '2026-12-23'];
-  const dayFromDate = d => { const i = days.indexOf(d); return i < 0 ? '' : String(i + 1); };
-  (F.CATEGORIES || []).forEach(cat => {
-    const evs = F.EVENTS.filter(e => e.category === cat); if (!evs.length) return;
-    html += `<tr class="cat"><td colspan="7">${esc(cat)}</td></tr>`;
-    evs.forEach(e => GRPS.forEach((g, gi) => {
-      const s = slotOf(SCH, e.name, g) || {}, x = exOf(SCH, e.name, g), live = x && Date.now() + SSKEW < x.until, day = s.day ? String(s.day) : dayFromDate(s.date);
-      html += `<tr data-n="${esc(e.name)}" data-g="${esc(g)}" data-day="${day || '0'}"${gi ? ' class="g2"' : ''}><td>${gi ? '' : `<b>${esc(e.name)}</b>`}</td>
-        <td><span class="gtag">Group ${esc(g)}</span></td>
-        <td><select class="d"><option value="">—</option>${days.map((d, i) => `<option value="${i + 1}"${day === String(i + 1) ? ' selected' : ''}>Day ${i + 1} · ${esc(fD(d + 'T12:00:00+05:30'))}</option>`).join('')}</select></td>
-        <td><input type="time" class="o" value="${esc(s.open || '')}"></td>
-        <td><input type="time" class="c" value="${esc(s.close || '')}"></td>
-        <td>${stateOf(e.name, g)}</td>
-        <td>${live ? `<small>${esc(x.by)}: ${esc(x.reason)}</small> <button class="ghost sm" type="button" data-end="${esc(e.name)}" data-g="${esc(g)}">End</button>`
-                   : `<button class="ghost sm" type="button" data-ex="${esc(e.name)}" data-g="${esc(g)}">Open now…</button>`}</td></tr>`;
-    }));
-  });
-  $('schedBody').innerHTML = html;
+  const dayOfSlot = e => e ? (e.day ? Number(e.day) : days.indexOf(e.date) + 1) : 0;
+  const catOrder = n => { const e = F.EVENTS.find(x => x.name === n); return (F.CATEGORIES || []).indexOf(e && e.category) * 1000 + F.EVENTS.indexOf(e); };
+  $('tmJump').innerHTML = days.map((d, i) => `<a href="#tmDay${i + 1}" class="ghost sm btnlink" onclick="document.getElementById('tmDay${i + 1}').scrollIntoView({behavior:'smooth'});return false">Day ${i + 1}</a>`).join(' ');
+  $('tmDays').innerHTML = days.map((d, i) => {
+    const n = i + 1, wd = new Date(d + 'T12:00:00+05:30').toLocaleString('en-IN', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, tz));
+    const evs = F.EVENTS.map(e => e.name).filter(name => GRPS.some(g => dayOfSlot(slotOf(SCH, name, g)) === n)).sort((x, y) => catOrder(x) - catOrder(y));
+    return `<div class="tday" id="tmDay${n}" data-day="${n}">
+      <div class="tday-h"><b>Day ${n}</b><span>${esc(wd)}</span><small class="cnt"></small></div>
+      <div class="tablewrap" style="max-height:none"><table class="tdt">
+        <thead><tr><th rowspan="2">Event</th>${GRPS.map(g => `<th colspan="3" class="gh">Group ${esc(g)}</th>`).join('')}<th rowspan="2"></th></tr>
+        <tr>${GRPS.map(() => '<th>Opens</th><th>Closes</th><th>Scanner now</th>').join('')}</tr></thead>
+        <tbody>${evs.map(name => tmRow(name, n, dayOfSlot)).join('')}</tbody></table></div>
+      <div class="tadd"><select class="addEv"></select><button class="ghost sm" type="button" data-add="${n}">+ Add event to Day ${n}</button></div>
+    </div>`;
+  }).join('');
+  tmRefreshPickers();
   $('timesMsg').textContent = '';
-  tmFilter();
 }
-/* show only one day and/or one group (hidden rows are still saved) */
-function tmFilter() {
-  const d = $('tmDay').value, g = $('tmGrp').value;
-  let cat = null, any = false;
-  [...$('schedBody').rows].forEach(tr => {
-    if (tr.classList.contains('cat')) { if (cat) cat.hidden = !any; cat = tr; any = false; return; }
-    const show = (!g || tr.dataset.g === g) && (d === '' || tr.dataset.day === d);
-    tr.hidden = !show; if (show) any = true;
-    // keep the event name visible on the first shown row of each event
-    const first = tr.querySelector('td');
-    if (show && !first.textContent && (g || d !== '')) first.innerHTML = `<b>${esc(tr.dataset.n)}</b>`;
+function tmRow(name, n, dayOfSlot) {
+  const e = F.EVENTS.find(x => x.name === name) || {};
+  return `<tr data-n="${esc(name)}"><td><b>${esc(name)}</b><br><small class="muted">${esc(e.category || '')}</small></td>` +
+    GRPS.map(g => {
+      const s = slotOf(SCH, name, g), mine = s && dayOfSlot && dayOfSlot(s) === n, x = exOf(SCH, name, g), live = x && Date.now() + SSKEW < x.until;
+      return `<td class="gs"><input type="time" class="o" data-g="${esc(g)}" value="${mine ? esc(s.open || '') : ''}"></td>
+        <td><input type="time" class="c" data-g="${esc(g)}" value="${mine ? esc(s.close || '') : ''}"></td>
+        <td class="st">${mine ? stateOf(name, g) : ''}${mine || live ? '<br>' + (live ? `<small>${esc(x.by)}: ${esc(x.reason)}</small> <button class="ghost sm" type="button" data-end="${esc(name)}" data-g="${esc(g)}">End</button>`
+          : `<button class="ghost sm" type="button" data-ex="${esc(name)}" data-g="${esc(g)}">Open now…</button>`) : ''}</td>`;
+    }).join('') + `<td><button class="ghost sm" type="button" data-del="1" title="Remove from this day">✕</button></td></tr>`;
+}
+/* the "add event" list of each day shows only events not already on that day */
+function tmRefreshPickers() {
+  document.querySelectorAll('#tmDays .tday').forEach(d => {
+    const have = new Set([...d.querySelectorAll('tr[data-n]')].map(tr => tr.dataset.n));
+    d.querySelector('.cnt').textContent = have.size ? have.size + ' event' + (have.size > 1 ? 's' : '') : 'no events yet';
+    d.querySelector('.addEv').innerHTML = '<option value="">Choose an event…</option>' + (F.CATEGORIES || []).map(c => {
+      const evs = F.EVENTS.filter(e => e.category === c && !have.has(e.name)); if (!evs.length) return '';
+      return `<optgroup label="${esc(c)}">${evs.map(e => `<option>${esc(e.name)}</option>`).join('')}</optgroup>`;
+    }).join('');
   });
-  if (cat) cat.hidden = !any;
+  // events / groups with no time on any day
+  const set = new Set();
+  document.querySelectorAll('#tmDays tr[data-n]').forEach(tr => tr.querySelectorAll('input.o').forEach(i => { if (i.value || tr.querySelector(`input.c[data-g="${i.dataset.g}"]`).value) set.add(tr.dataset.n + '|' + i.dataset.g); }));
+  const un = F.EVENTS.map(e => ({ n: e.name, gs: GRPS.filter(g => !set.has(e.name + '|' + g)) })).filter(x => x.gs.length);
+  $('tmUnset').innerHTML = un.length ? `<b>No time yet (${un.length}):</b> ` + un.map(x => esc(x.n) + (x.gs.length < GRPS.length ? ' (Group ' + x.gs.join(', ') + ')' : '')).join(' · ') : '✔ Every event has a time for every group.';
 }
-$('tmDay').onchange = $('tmGrp').onchange = () => { if (DIRTY) { tmFilter(); return; } drawTimes(); };
-$('schedBody').addEventListener('input', e => { const tr = e.target.closest('tr'); if (tr) { tr.classList.add('dirty'); if (e.target.classList.contains('d')) tr.dataset.day = e.target.value || '0'; } DIRTY = true; $('timesMsg').innerHTML = '<span class="bad">Unsaved changes</span>'; });
-$('noTime').onchange = () => { DIRTY = true; $('timesMsg').innerHTML = '<span class="bad">Unsaved changes</span>'; };
+function tmDirty(msg) { DIRTY = true; $('timesMsg').innerHTML = '<span class="bad">' + (msg || 'Unsaved changes') + '</span>'; }
+$('tmDays').addEventListener('input', e => { if (e.target.classList.contains('addEv')) return; const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); tmDirty(); tmRefreshPickers(); });
+$('noTime').onchange = () => tmDirty();
 $('reloadTimes').onclick = () => { if (!DIRTY || confirm('Throw away the unsaved changes?')) loadTimes(); };
 $('saveTimes').onclick = async () => {
-  const events = [...$('schedBody').querySelectorAll('tr[data-n]')].map(tr => ({ name: tr.dataset.n, group: tr.dataset.g, day: tr.querySelector('.d').value, open: tr.querySelector('.o').value, close: tr.querySelector('.c').value }));
+  const got = {}, clash = [];
+  document.querySelectorAll('#tmDays .tday').forEach(d => {
+    const day = d.dataset.day;
+    d.querySelectorAll('tr[data-n]').forEach(tr => GRPS.forEach(g => {
+      const o = tr.querySelector(`input.o[data-g="${g}"]`).value, c = tr.querySelector(`input.c[data-g="${g}"]`).value;
+      if (!o && !c) return;
+      const k = tr.dataset.n + '|' + g;
+      if (got[k]) { clash.push(`${tr.dataset.n} – Group ${g} (Day ${got[k].day} and Day ${day})`); return; }
+      got[k] = { name: tr.dataset.n, group: g, day, open: o, close: c };
+    }));
+  });
+  if (clash.length) { $('timesMsg').innerHTML = '<span class="bad">Not saved. A group can have only one day: ' + esc(clash.join('; ')) + '</span>'; return; }
+  const events = [];
+  F.EVENTS.forEach(e => GRPS.forEach(g => events.push(got[e.name + '|' + g] || { name: e.name, group: g, day: '', open: '', close: '' })));
   $('saveTimes').disabled = true; $('timesMsg').textContent = 'Saving…';
   try { const r = await api({ action: 'setSchedule', events, noTime: $('noTime').value }); SCH = r.schedule; SSKEW = SCH.now - Date.now(); DIRTY = false; drawTimes();
         $('timesMsg').innerHTML = '<span class="ok">✔ Saved. Scanners pick this up within a minute.</span>'; }
   catch (e) { $('timesMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
   $('saveTimes').disabled = false;
 };
-$('schedBody').addEventListener('click', async e => {
-  const ex = e.target.dataset.ex, end = e.target.dataset.end, g = e.target.dataset.g || '';
+$('tmDays').addEventListener('click', async e => {
+  const t = e.target;
+  if (t.dataset.add) {
+    const d = t.closest('.tday'), name = d.querySelector('.addEv').value; if (!name) return;
+    d.querySelector('tbody').insertAdjacentHTML('beforeend', tmRow(name, Number(t.dataset.add), null));
+    const tr = d.querySelector('tbody').lastElementChild; tr.classList.add('dirty'); tr.querySelector('input').focus();
+    tmDirty(); tmRefreshPickers(); return;
+  }
+  if (t.dataset.del) { const tr = t.closest('tr'); if (confirm('Remove ' + tr.dataset.n + ' from this day?')) { tr.remove(); tmDirty(); tmRefreshPickers(); } return; }
+  const ex = t.dataset.ex, end = t.dataset.end, g = t.dataset.g || '';
   if (!ex && !end) return;
   if (DIRTY && !confirm('You have unsaved time changes. They will be lost if you continue. Continue?')) return;
   try {
