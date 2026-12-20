@@ -174,6 +174,12 @@
   .team-acts { padding: 8px 12px; display: flex; justify-content: flex-end; border-top: 1px dashed var(--line); background: #fffdf8; }
   #qrModal { position: fixed; inset: 0; z-index: 15; background: rgba(30,6,8,.72); display: flex; align-items: center; justify-content: center; padding: 12px; }
   #qrModal[hidden] { display: none; }
+  #pickModal { position: fixed; inset: 0; z-index: 16; background: rgba(30,6,8,.72); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  #pickModal[hidden] { display: none; }
+  #pickModal .qm-box { max-height: 92vh; overflow: auto; }
+  #pkList button { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px 12px; border-radius: 12px; background: #fff; color: #3a1012; border: 2px solid #e6d2a8; font: 600 15px Poppins, sans-serif; }
+  #pkList button small { display: block; font-weight: 500; font-size: 12px; color: #7d5a46; }
+  #pkList .pk-h { font-size: 12px; font-weight: 700; color: #7d5a46; margin: 10px 0 2px; text-transform: uppercase; letter-spacing: .5px; }
   .qm-box { background: var(--paper, #fffaf1); border: 2px solid var(--gold); border-radius: 18px; width: 100%; max-width: 460px; padding: 14px; }
   .qm-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
   .qm-h small { display: block; color: var(--muted); } .qm-h b { display: block; font: 800 20px Cinzel, serif; color: var(--maroon); }
@@ -324,6 +330,14 @@
     <div class="qm-acts"><button type="button" class="small ghost" id="qmManual">No phone? Check in without QR</button><button type="button" class="small ghost" onclick="closeQr()">Cancel</button></div>
   </div>
 </div>
+<div id="pickModal" hidden>
+  <div class="qm-box">
+    <div class="qm-h"><div><small>Old QR email · not in the list</small><b>Who is this?</b><span>Ask their name, check the name in their email or their ID, then tap it.</span></div><button type="button" class="qm-x" onclick="closePick()">✕</button></div>
+    <input id="pkQ" placeholder="Type their name, roll no. or email" autocomplete="off" style="width:100%;margin:8px 0">
+    <div id="pkList"></div>
+    <div class="qm-acts"><button type="button" class="small ghost" onclick="closePick()">Cancel – do not allow entry</button></div>
+  </div>
+</div>
 <div id="overlay">
   <div id="ov-big"></div>
   <div id="ov-name"></div>
@@ -453,8 +467,10 @@ async function check(code, cat, ev) {
   show('checking', 'Checking…', '', '');
   try {
     const r = await api({ action: 'checkin', pin: PIN, code, gate: GATE, category: cat, event: ev, venue: VENUE, at: nowS(), group: GROUP, groupDepts: groupDepts() });
+    if (r.status === 'unknown_qr') { hideOverlay(); return openPick(code); }
     render(r, ev); loadList();
   } catch (e) {
+    if (/^Q[0-9a-f]{32}$/i.test(code) && ROUND() === 'SF') { hideOverlay(); return openPick(code); }   // offline: let the desk say who it is
     show('error', '⚠️ NO CONNECTION', '', 'This pass is not on this phone yet and the server could not be reached.<br>Write down the ticket code and name, and check them in later.');
     beep(200, [400]);
   }
@@ -487,6 +503,9 @@ function render(r, ev) {
       ? 'This participant is from another college and takes part in the <b>finals only</b>.'
       : 'This QR is only for the finals. For the semi-final they must show their <b>old QR</b>.') + '<br>Do not allow entry here.');
     beep(200, [300, 100, 300]);
+  } else if (r.status === 'qr_other') {
+    show('limit', '⛔ QR OF SOMEONE ELSE', p.name, `This QR already belongs to <b>${esc(p.name)}</b>${p.ticket ? ' (' + esc(p.ticket) + ')' : ''}.<br>Do not allow entry with it.`);
+    beep(200, [300, 100, 300]);
   } else if (r.status === 'closed') {
     show('limit', '🔒 SCANNER CLOSED', p.name || '', `<b>${esc(ev)}</b><br>${esc(gateText(r))}<br>Do not allow entry now.`);
     beep(200, [300, 100, 300]);
@@ -495,6 +514,40 @@ function render(r, ev) {
     beep(200, [400]);
   }
 }
+
+/* ---------- old QR emails (students got more than one): the desk picks who it is, once ---------- */
+let PICK = null;
+function hideOverlay() { clearTimeout(autoTimer); $('overlay').style.display = 'none'; }
+function openPick(token) {
+  PICK = token; busy = true;
+  try { scanner && scanner.pause(true); } catch (_) {}
+  $('pkQ').value = ''; drawPick(); $('pickModal').hidden = false; beep(600, [120]);
+  setTimeout(() => $('pkQ').focus(), 50);
+}
+function closePick() { $('pickModal').hidden = true; PICK = null; busy = false; dismiss(); }
+function drawPick() {
+  const q = norm($('pkQ').value), mine = r => r.events.some(x => sameEvent(x.event, EVENT, CAT)) && inGroup(r);
+  const match = r => !q || norm([r.name, r.roll, r.email, r.ticket, r.phone].join(' ')).includes(q);
+  const here = rows.filter(r => mine(r) && entriesFor(r, EVENT, CAT) === 0 && match(r)).sort((a, b) => a.name.localeCompare(b.name));
+  const done = rows.filter(r => mine(r) && entriesFor(r, EVENT, CAT) > 0 && match(r));
+  const others = q ? rows.filter(r => !mine(r) && match(r)).slice(0, 15) : [];
+  const btn = r => `<button type="button" data-em="${esc(r.email)}">${esc(r.name)}<small>${esc([(divOf(r.department) || {}).code, r.roll, r.email].filter(Boolean).join(' · '))}</small></button>`;
+  $('pkList').innerHTML =
+    (here.length ? `<div class="pk-h">${esc(EVENT)} · not entered yet (${here.length})</div>` + here.slice(0, 60).map(btn).join('') : `<p class="muted">No one ${q ? 'with that name ' : ''}is left to enter ${esc(EVENT)} in ${esc(gl(GROUP))}.</p>`) +
+    (done.length ? `<div class="pk-h">Already entered</div>` + done.slice(0, 10).map(btn).join('') : '') +
+    (others.length ? `<div class="pk-h">Not registered for ${esc(EVENT)} / other group</div>` + others.map(btn).join('') : '');
+}
+$('pkQ').addEventListener('input', drawPick);
+$('pkList').onclick = async e => {
+  const b = e.target.closest('button'); if (!b || !PICK) return;
+  const r = rows.find(x => x.email === b.dataset.em); if (!r) return;
+  if (!confirm('This old QR belongs to ' + r.name + '?\n\nIt will be linked to them, so it works for their other events too.')) return;
+  const token = PICK; $('pickModal').hidden = true; PICK = null;
+  const local = await decideLocally(r.email, CAT, EVENT);
+  if (local && local.status === 'admitted') { enqueue(r.email, CAT, EVENT, local.person, token); return render(local, EVENT); }
+  if (local) return render(local, EVENT);
+  check(r.email, CAT, EVENT);
+};
 
 /* ---------- instant decision on this phone ---------- */
 const SCANS_PER_EVENT = 1;   // one entry per student per event
@@ -592,10 +645,10 @@ function renderSheet(force) {
   $('shBody').innerHTML = (list.length ? `<div class="team"><table class="mem"><thead><tr><th>Code</th><th>Name</th><th class="hm">Roll No.</th><th class="hm">Contact No.</th><th style="text-align:right">Signature</th></tr></thead><tbody>
       ${list.map((x, i) => { const r = x.r, s = x.s, first = i === 0 || list[i - 1].t !== x.t;
         return `<tr${first && i ? ' style="border-top:2px solid var(--maroon)"' : ''}><td><span class="tcode" style="font-size:14px">${esc(x.t.div.code)}</span></td>
-          <td><b>${esc(r.name)}</b><br><small>${esc(r.ticket)}</small></td><td class="hm">${esc(r.roll || '–')}</td><td class="hm">${esc(r.phone || '')}</td>
+          <td><b>${esc(r.name)}</b><br><small>${r.ticket ? esc(r.ticket) : '<span style="color:#b8541c">no QR yet</span>'}</small></td><td class="hm">${esc(r.roll || '–')}</td><td class="hm">${esc(r.phone || '')}</td>
           <td class="sig">${s.s === 'came' ? `<span class="done">✓ Done entry</span><br><small>${esc(s.note)}</small> <button class="small ghost" onclick="undo('${esc(r.email)}')">Undo</button>`
             : s.s === 'abs' ? `<span class="nocome">✗ Didn't come</span> <button class="small ghost" onclick="unAbsent('${esc(r.email)}')">Undo</button>`
-            : `<button class="small btn-scan" onclick="openQr('${esc(r.email)}')">📷 Scan QR</button><button class="small btn-no" onclick="noShow('${esc(r.email)}')">✗ Didn't come</button>`}</td></tr>`; }).join('')}
+            : `${r.ticket ? `<button class="small btn-scan" onclick="openQr('${esc(r.email)}')">📷 Scan QR</button>` : `<button class="small btn-scan" onclick="noQrIn('${esc(r.email)}')">✓ Entry (no QR)</button>`}<button class="small btn-no" onclick="noShow('${esc(r.email)}')">✗ Didn't come</button>`}</td></tr>`; }).join('')}
       </tbody></table>${pending && came ? `<div class="team-acts"><button class="small btn-no" onclick="noShowAll()">✗ Mark all ${pending} not scanned as didn't come</button></div>` : ''}</div>`
     : `<p class="muted">${GROUP === 'F' ? 'No finalists have been added for this event yet (ADMIN page → Finalists).' : 'No one from this group has registered for this event.'}</p>`) +
     (empty.length && list.length ? `<p class="muted" style="font-size:13px;margin:4px 2px 14px">No registrations from: ${empty.map(esc).join(', ')}</p>` : '') +
@@ -663,6 +716,15 @@ async function onQmScan(text) {
     $('qmMsg').textContent = '✗ This QR belongs to ' + (other ? other.name + ' (' + other.ticket + ')' : 'someone else') + ', not ' + QT.name + '.';
     beep(200, [300]); setTimeout(() => { qmBusy = false; }, 1500); return;
   }
+  if (!email && /^Q[0-9a-f]{32}$/i.test(text) && ROUND() === 'SF') {   // an old QR email: link it to this person
+    const r = QT;
+    if (!confirm('This is an older QR email (not in the list).\nIs it really ' + r.name + '’s? Check the name in their email or their ID.\n\nOK = link it to ' + r.name + ' and count the entry.')) { qmBusy = false; return; }
+    closeQr(); busy = true;
+    const local = await decideLocally(r.email, CAT, EVENT);
+    if (local && local.status === 'admitted') { enqueue(r.email, CAT, EVENT, local.person, text); return render(local, EVENT); }
+    if (local) return render(local, EVENT);
+    return check(r.email, CAT, EVENT);
+  }
   if (!email && /^[QF][0-9a-f]{32}$/i.test(text) && PM.size) {   // a QR this phone does not know at all
     $('qmMsg').className = 'bad'; $('qmMsg').textContent = '✗ This QR is not in the pass list.'; beep(200, [400]);
     setTimeout(() => { qmBusy = false; }, 1500); return;
@@ -672,8 +734,8 @@ async function onQmScan(text) {
 $('qmManual').onclick = () => {
   if (!QT) return;
   const r = QT;
-  if (!confirm('Check in ' + r.name + ' (' + r.ticket + ') WITHOUT scanning a QR?\nOnly do this if you have checked their ID.')) return;
-  closeQr(); busy = true; check(r.ticket, CAT, EVENT);
+  if (!confirm('Check in ' + r.name + (r.ticket ? ' (' + r.ticket + ')' : '') + ' WITHOUT scanning a QR?\nOnly do this if you have checked their ID.')) return;
+  closeQr(); busy = true; check(r.ticket || r.email, CAT, EVENT);
 };
 $('shBody').addEventListener('change', async e => {
   if (!e.target.classList.contains('perf')) return;
@@ -831,8 +893,9 @@ async function endExempt() {
 
 /* ---------- background sync (survives refresh and lost internet) ---------- */
 function saveQueue() { try { localStorage.setItem('festQueue2', JSON.stringify(QUEUE)); } catch (_) {} showSync(); }
-function enqueue(code, cat, ev, person) {
-  QUEUE.push({ code, category: cat, event: ev, venue: VENUE, gate: GATE, at: nowS(), group: GROUP, groupDepts: groupDepts(), email: person.email, ticket: person.ticket, name: person.name });
+function enqueue(code, cat, ev, person, link) {
+  QUEUE.push({ code, link: link || '', category: cat, event: ev, venue: VENUE, gate: GATE, at: nowS(), group: GROUP, groupDepts: groupDepts(), email: person.email, ticket: person.ticket, name: person.name });
+  if (link && window.crypto && crypto.subtle) sha16(link).then(h => PM.set(h, [person.email, 'SF'])).catch(() => {});   // this phone knows the old QR at once
   saveQueue(); flushQueue();
 }
 function showSync(offline) {
@@ -848,7 +911,7 @@ async function flushQueue() {
     while (QUEUE.length) {
       const q = QUEUE[0];
       let r;
-      try { r = await api({ action: 'checkin', pin: PIN, code: q.code, gate: q.gate, category: q.category, event: q.event, venue: q.venue, at: q.at, group: q.group || '', groupDepts: q.groupDepts || [] }); }
+      try { r = await api({ action: 'checkin', pin: PIN, code: q.code, link: q.link || '', gate: q.gate, category: q.category, event: q.event, venue: q.venue, at: q.at, group: q.group || '', groupDepts: q.groupDepts || [] }); }
       catch (e) {
         if (/PIN|event/i.test(e.message)) { QUEUE.shift(); saveQueue(); toast('⚠ A saved scan was rejected: ' + e.message); continue; }
         showSync(true); setTimeout(flushQueue, 5000); return;
@@ -859,6 +922,8 @@ async function flushQueue() {
       else if (r.status === 'old_pass' || r.status === 'finals_pass') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ': wrong pass for ' + gl(q.group || '') + ', so the entry was not counted.');
       else if (r.status === 'closed') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ': the server says the scanner for ' + q.event + ' was closed at that time, so it was not counted.');
       else if (r.status === 'already') toast('⚠ ' + (q.name || q.ticket || 'A pass') + ' had already entered ' + q.event + ' (scanned on another phone).');
+      else if (r.status === 'qr_other') toast('⚠ That old QR already belongs to ' + ((r.person || {}).name || 'someone else') + ', so the entry for ' + (q.name || '') + ' was not counted.');
+      else if (r.status === 'unknown_qr') toast('⚠ A saved scan could not be matched to anyone. Scan it again.');
       else toast('⚠ ' + (q.name || q.ticket || 'A pass') + ': the server says ' + r.status.replace('_', ' ') + ' for ' + q.event + '.');
     }
     renderStats(); loadList();
@@ -905,7 +970,7 @@ function applyList(res) {
   if (res.divisions && res.divisions.length) DIV = res.divisions;
   rows = ALLROWS.filter(r => (r.round || 'SF') === ROUND());
   PM = new Map((res.pm || []).map(p => [p[0], [p[1], p[2] || 'SF']]));
-  BYID = new Map(ALLROWS.map(r => [String(r.ticket).toUpperCase(), [r.email, r.round || 'SF']]));
+  BYID = new Map(ALLROWS.filter(r => r.ticket).map(r => [String(r.ticket).toUpperCase(), [r.email, r.round || 'SF']]));
   showSync();
   const old = !(res.version >= 27);
   $('verWarn').hidden = !old;
@@ -990,6 +1055,12 @@ async function unAbsent(email) {
   catch (e) { alert(e.message); }
 }
 
+/* a registered student whose QR was never sent: count the entry after checking their ID */
+function noQrIn(email) {
+  const r = rows.find(x => x.email === email); if (!r || busy) return;
+  if (!confirm(r.name + ' has no QR pass yet.\nCount the entry for ' + EVENT + ' anyway?\nOnly do this after checking their college ID.')) return;
+  busy = true; check(email, CAT, EVENT);
+}
 function manualIn(email) { if (busy) return; busy = true; check(email, CAT, EVENT); }
 async function undo(email) {
   if (!confirm('Remove the last ' + EVENT + ' entry for ' + email + '?')) return;
