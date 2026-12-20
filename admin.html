@@ -125,10 +125,6 @@
   #grpPick button.on { background: var(--goldgrad) !important; color: #3a1012 !important; border-color: #f0d99a !important; box-shadow: 0 0 0 3px rgba(240,217,154,.35) !important; }
   #grpPick button.on small { color: #5a2a14 !important; }
   #grpPick button.on::before { content: '✓ '; }
-  #slotBox { margin: 4px 0 6px; } #slotBox .sl-h { font-size: 13px; color: rgba(243,223,174,.85); margin: 6px 0; }
-  #slotBox button { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); color: #f3dfae; border: 2px solid rgba(240,217,154,.45); font: 600 14px Poppins, sans-serif; }
-  #slotBox button b { font-family: Cinzel, serif; font-size: 16px; } #slotBox button small { font-size: 12px; opacity: .85; } #slotBox button.on { background: var(--goldgrad); color: #3a1012; border-color: #f0d99a; }
-  #slotBox button.now::after { content: ' · NOW'; font-weight: 800; color: #9be7a5; } #slotBox button.on.now::after { color: #1d6b34; }
   .grpPick.four { grid-template-columns: 1fr 1fr; }
   .gbadge { display: inline-block; background: var(--maroon); color: #f3dfae; border-radius: 8px; padding: 1px 8px; font-weight: 800; letter-spacing: .04em; }
 
@@ -221,7 +217,6 @@
   <select id="evFilter"><option value="">Choose a category…</option></select>
   <label for="eventSel">Event</label>
   <select id="eventSel" disabled><option value="">Choose a category first</option></select>
-  <div id="slotBox" hidden></div>
   <label id="grpLabel">Who are you scanning?</label>
   <div class="grpPick four" id="grpPick"></div>
   <label for="venueSel">Venue (where you are scanning)</label>
@@ -368,7 +363,7 @@ let GROUP = '', PERF = {};
 let DIV = (F.DIVISIONS || []).slice();   // replaced by the codes saved in the ADMIN page as soon as the server answers
 let ALLROWS = [];
 /* GROUP is what this scanner is for: 'A' / 'B' (semi-final of that group), 'AB' (semi-final, all streams) or 'F' (the final) */
-const gl = g => g === 'F' ? 'FINALS' : g === 'AB' ? 'GROUP A + B' : g ? 'GROUP ' + g : '';
+const gl = g => g === 'F' ? 'FINALS' : g === 'AB' ? 'ALL STREAMS' : g ? 'GROUP ' + g : '';
 const ROUND = () => GROUP === 'F' ? 'F' : 'SF';
 let SCHED = null, SKEW = 0, GATEOPEN = true, GATEINIT = false;
 let PIN = '', GATE = '', CAT = '', EVENT = '', VENUE = '', rows = [], scanner = null, scanning = false, busy = false, autoTimer = null;
@@ -396,9 +391,7 @@ $('loginBtn').onclick = async () => {
   if (!GATE) { $('loginErr').textContent = 'Please enter your name.'; return; }
   if (!CAT) { $('loginErr').textContent = 'Please choose the category.'; return; }
   if (!EVENT) { $('loginErr').textContent = 'Please choose the event you are scanning for.'; return; }
-  if (!GROUP) { $('loginErr').textContent = $('slotBox').querySelector('button') ? 'Please tap your time.' : 'Please choose Group A, Group B or Finals.'; return; }
-  // an event held for both groups together: a Group A / B choice simply means "both groups"
-  if ((GROUP === 'A' || GROUP === 'B') && LSCHED && LSCHED.events && LSCHED.events[norm(EVENT) + '|AB'] && !LSCHED.events[norm(EVENT) + '|' + GROUP]) GROUP = 'AB';
+  if (!GROUP) { $('loginErr').textContent = 'Please choose Group A, Group B, All streams or Finals.'; return; }
   if (!VENUE && $('venueSel').options.length > 1) { $('loginErr').textContent = 'Please choose the venue where you are scanning.'; return; }
   $('loginErr').textContent = 'Checking…';
   try {
@@ -545,37 +538,12 @@ const divOf = dept => DIV.find(d => norm(d.dept) === norm(dept) || norm(d.name) 
 const rowGroup = r => r.group || (divOf(r.code || r.department) || {}).group || '';
 const inGroup = r => GROUP === 'F' ? true : GROUP === 'AB' ? ['A', 'B'].includes(rowGroup(r)) : rowGroup(r) === GROUP;
 const groupDepts = () => GROUP === 'F' ? [] : DIV.filter(d => GROUP === 'AB' ? ['A', 'B'].includes(d.group) : d.group === GROUP).map(d => d.dept);
-let PICKED = '';   // the chosen group: A, B, AB (from a both-groups slot) or F
+let PICKED = '';   // the chosen group: A, B, AB (all streams) or F
 function pickGroup(g) { PICKED = g || ''; $('grpPick').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.g === g)); }
-$('grpPick').innerHTML = [['A', 'Group A', 'Semi-final'], ['B', 'Group B', 'Semi-final'], ['F', 'Finals', 'FINALS passes only']]
-  .map(([g, t, sm]) => `<button type="button" data-g="${g}"${g === 'F' ? ' style="grid-column:1/-1"' : ''}>${t}<small>${sm}</small></button>`).join('');
-$('grpPick').onclick = e => { const b = e.target.closest('button'); if (b) { pickGroup(b.dataset.g); $('slotBox').querySelectorAll('button').forEach(x => x.classList.remove('on')); } };
-/* time slots of the chosen event (from the ADMIN page's Scanner times): one tap picks the group and the venue */
-let LSCHED = null;
-async function loadSlots() {
-  const pin = $('pin').value.trim(), ev = $('eventSel').value, box = $('slotBox');
-  if (!ev) { box.hidden = true; return; }
-  if (!LSCHED && pin) { try { LSCHED = (await api({ action: 'schedule', pin })).schedule; } catch (_) {} }
-  if (!LSCHED) { box.hidden = true; return; }
-  const now = LSCHED.now || Date.now();
-  const list = Object.values(LSCHED.events || {}).filter(e => norm(e.name) === norm(ev) && e.openAt).sort((a, b) => a.openAt - b.openAt);
-  const showPick = on => { $('grpLabel').style.display = on ? '' : 'none'; $('grpPick').style.display = on ? '' : 'none'; };
-  if (!list.length) { box.hidden = false; box.innerHTML = '<div class="sl-h">No time slot is set for this event. Choose the group below.</div>'; showPick(true); return; }
-  // the volunteer taps the time; the group (A, B, A + B or Finals) and the venue come with it
-  box.hidden = false; showPick(false); pickGroup('');
-  box.innerHTML = '<div class="sl-h">Choose your time:</div>' + list.map(e => `<button type="button" data-g="${esc(e.group)}" data-v="${esc(e.venue || '')}" class="${now >= e.openAt && now <= e.closeAt ? 'now' : ''}">
-      <b>Day ${esc(e.day)} · ${esc(fmtT(e.openAt))} – ${esc(fmtT(e.closeAt))}</b><br><small>${esc(gl(e.group))}${e.group === 'F' ? '' : ' · semi-final'}${e.venue ? ' · ' + esc(e.venue) : ''}</small></button>`).join('');
-}
-$('slotBox').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
-  $('slotBox').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-  $('loginErr').textContent = '';
-  pickGroup(b.dataset.g);
-  const v = b.dataset.v;
-  if (v) { if (![...$('venueSel').options].some(o => o.value === v)) $('venueSel').add(new Option(v, v)); $('venueSel').value = v; }
-};
-$('eventSel').addEventListener('change', loadSlots);
-$('pin').addEventListener('change', () => { LSCHED = null; loadSlots(); });
+$('grpPick').innerHTML = [['A', 'Group A', 'Semi-final'], ['B', 'Group B', 'Semi-final'], ['AB', 'All streams', 'Group A + B together'], ['F', 'Finals', 'FINALS passes only']]
+  .map(([g, t, sm]) => `<button type="button" data-g="${g}">${t}<small>${sm}</small></button>`).join('');
+$('grpPick').onclick = e => { const b = e.target.closest('button'); if (b) { pickGroup(b.dataset.g); $('loginErr').textContent = ''; } };
+let LSCHED = null;   // kept for older saved sessions; no time slots are shown any more
 
 /* ---------- registration sheet (like the paper one) ---------- */
 const perfKey = code => norm(EVENT) + '|' + GROUP + '|' + code;
