@@ -252,6 +252,7 @@
 
   <div class="stats">
     <div class="stat"><b id="sStu">–</b><span>Students in form</span></div>
+    <div class="stat"><b id="sReg">–</b><span>Registered in system</span></div>
     <div class="stat"><b id="sSent">–</b><span>QR emailed</span></div>
     <div class="stat"><b id="sPend">–</b><span>Still to send</span></div>
     <div class="stat"><b id="sMail">–</b><span>Emails left today</span></div>
@@ -383,6 +384,7 @@
         <select id="fStatus">
           <option value="all">All students</option>
           <option value="notsent">QR not sent yet</option>
+          <option value="notreg">Not registered yet</option>
           <option value="sent">QR sent</option>
           <option value="changed">Events changed after sending</option>
           <option value="over">More than 3 events</option>
@@ -416,6 +418,8 @@
         <button class="ghost sm" id="selClear">Clear selection</button>
         <span id="selInfo"><b id="selN">0</b> selected</span>
         <button class="gold" id="sendSel" disabled>✉ Send QR to selected</button>
+        <button class="ghost sm" id="regSel" disabled title="Gives them a ticket code so they count as registered. No email is sent.">📝 Register selected (no email)</button>
+        <button class="ghost sm" id="regAll" title="Everyone in the form data who is not registered yet. No email is sent.">📝 Register everyone not registered</button>
       </div>
       <div id="sendBox" hidden>
         <b id="sendTitle">Sending…</b>
@@ -663,6 +667,7 @@ const shown = () => {
   const q = $('q').value.trim().toLowerCase(), f = $('fStatus').value;
   return STU.filter(s => {
     if (f === 'notsent' && s.sentOn) return false;
+    if (f === 'notreg' && s.ticket) return false;
     if (f === 'sent' && !s.sentOn) return false;
     if (f === 'changed' && !s.changed) return false;
     if (f === 'over' && s.events.length <= MAX) return false;
@@ -686,13 +691,15 @@ async function loadStudents(fresh) {
 function updateStats() {
   const sent = STU.filter(s => s.sentOn).length;
   $('sStu').textContent = STU.length; $('sSent').textContent = sent; $('sPend').textContent = STU.length - sent;
+  if ($('sReg')) $('sReg').textContent = STU.filter(s => s.ticket).length;
 }
 function qrCell(s) {
   const st = RUNSTAT[s.email];
   if (st === 'queued') return '<span class="pill wait">⏳ waiting</span>';
   if (st === 'sending') return '<span class="pill wait">✉ sending…</span>';
   if (st && st.startsWith('failed')) return `<span class="pill fail">✖ failed</span><br><small>${esc(st.slice(7))}</small>`;
-  let h = s.sentOn ? `<span class="pill sent">✔ sent</span> <small>${esc(s.ticket)} · ${esc(s.sentOn)}</small>` : '<span class="pill no">not sent</span>';
+  let h = s.sentOn ? `<span class="pill sent">✔ sent</span> <small>${esc(s.ticket)} · ${esc(s.sentOn)}</small>`
+        : s.ticket ? `<span class="pill wait">📝 registered</span> <small>${esc(s.ticket)} · QR not emailed</small>` : '<span class="pill no">not registered</span>';
   if (s.changed) h += '<br><span class="pill chg">events changed — re-send</span>';
   return h;
 }
@@ -716,6 +723,7 @@ function updateSel() {
   $('selN').textContent = SEL.size;
   $('sendSel').disabled = SENDING || !SEL.size;
   $('sendSel').textContent = '✉ Send QR to selected (' + SEL.size + ')';
+  $('regSel').disabled = SENDING || !SEL.size; $('regSel').textContent = '📝 Register selected, no email (' + SEL.size + ')';
 }
 function setRow(email) {   // refresh one row without redrawing the whole table
   const tr = $('stuBody').querySelector(`tr[data-e="${CSS.escape(email)}"]`), s = BY[email];
@@ -849,6 +857,26 @@ async function runSend(emails, resend) {
 }
 $('stopBtn').onclick = () => { STOP = true; $('stopBtn').hidden = true; $('sendStatus').innerHTML += ' · stopping after this batch…'; };
 $('retryBtn').onclick = () => $('sendSel').click();
+/* register in the system without sending the QR (they get a ticket code; the desk can count their entry) */
+async function registerOnly(emails, all) {
+  const todo = all ? STU.filter(s => !s.ticket).map(s => s.email) : emails.filter(e => BY[e] && !BY[e].ticket);
+  if (!todo.length) return alert(all ? 'Everyone is already registered.' : 'Everyone selected is already registered.');
+  if (!confirm(`Register ${todo.length} participant(s) in the system WITHOUT emailing the QR?\n\nThey get a ticket code and count as registered everywhere. You can still email their QR later with "Send".`)) return;
+  const b1 = $('regSel'), b2 = $('regAll'); b1.disabled = b2.disabled = true; b2.textContent = '📝 Registering…';
+  let done = 0, failed = [];
+  try {
+    for (let i = 0; i < todo.length; i += 150) {
+      const r = await api({ action: 'registerMany', emails: todo.slice(i, i + 150) });
+      r.results.forEach(x => { if (x.status === 'registered' || x.status === 'already') { done++; SEL.delete(x.email); } else failed.push(x.email + ': ' + x.error); });
+      b2.textContent = `📝 Registering… ${done} of ${todo.length}`;
+    }
+  } catch (e) { failed.push(e.message); }
+  await loadStudents(true);
+  b2.textContent = '📝 Register everyone not registered'; b2.disabled = false; updateSel();
+  alert(`✔ ${done} participant(s) registered (no email sent).` + (failed.length ? `\n\n${failed.length} problem(s):\n` + failed.slice(0, 10).join('\n') : ''));
+}
+$('regSel').onclick = () => registerOnly([...SEL], false);
+$('regAll').onclick = () => registerOnly([], true);
 
 /* ---------- which address the QR emails come from ---------- */
 let SENDER = {};
@@ -1817,7 +1845,8 @@ async function cdSave() {
 
 /* ---------- reset all data ---------- */
 const RESET_OPTS = [
-  ['reg', 'Registrations + QR passes', 'Form Data, Passes, Finalists (incl. other colleges) and Participant Changes. Every QR already sent stops working.', true],
+  ['passes', 'QR passes only', 'Clears the Passes sheet but KEEPS the registrations. Every QR already sent stops working; then use "Send to all" to give everyone one fresh pass (the email tells them the earlier ones are cancelled).', false],
+  ['reg', 'Registrations + QR passes', 'Form Data, Passes, Finalists (incl. other colleges) and Participant Changes. Every QR already sent stops working.', false],
   ['scans', "Check-ins + didn't come", "Scans and Didn't Come sheets.", true],
   ['perf', 'Performance numbers', 'Performance sheet (anchor screen becomes empty).', true],
   ['log', 'Scanner log', 'Scanner Log sheet (exemptions, resets).', true],
