@@ -231,5 +231,5 @@ window.FEST = {
   SOCIAL: { instagram: '', youtube: '', website: '' }
 };
 
-PHOTOS_URL: 'https://YOUR-NAME.github.io/culfest-photos-2026/',
+PHOTOS_URL: 'https://github.com/PixelGokhale/culfest-photos-2026',
 PHOTOS_API_URL: 'https://script.google.com/macros/s/AKfycbziN84x-N3-tTHbR4I8hWw3TRLGb-OiXzny3M40kRs9b28j1ZXxZu8Qmy407ALc04iqmQ/exec',
