@@ -38,7 +38,9 @@ window.FEST = {
 
   /* ---------- Find My Photos (separate website) ----------
      Paste the link of your photos website. Leave '' to hide the link and section. */
-  PHOTOS_URL: '',
+  PHOTOS_URL: 'https://pixelgokhale.github.io/culfest-photos-2026/',
+  /* Web app URL of the photos Google script (photos-api.gs, ends in /exec). Used by the Photos tab. */
+  PHOTOS_API_URL: 'https://script.google.com/macros/s/AKfycbziN84x-N3-tTHbR4I8hWw3TRLGb-OiXzny3M40kRs9b28j1ZXxZu8Qmy407ALc04iqmQ/exec',
 
   /* ---------- Colours ---------- */
   COLORS: {
@@ -230,6 +232,3 @@ window.FEST = {
   /* ---------- Social links (leave '' to hide) ---------- */
   SOCIAL: { instagram: '', youtube: '', website: '' }
 };
-
-PHOTOS_URL: 'https://github.com/PixelGokhale/culfest-photos-2026',
-PHOTOS_API_URL: 'https://script.google.com/macros/s/AKfycbziN84x-N3-tTHbR4I8hWw3TRLGb-OiXzny3M40kRs9b28j1ZXxZu8Qmy407ALc04iqmQ/exec',
