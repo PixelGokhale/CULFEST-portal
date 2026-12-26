@@ -225,6 +225,17 @@
   .tadd { display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #fbf5ea; border-top: 1px solid var(--line); }
   .tadd select { max-width: 320px; } .btnlink { text-decoration: none; display: inline-block; padding: 6px 12px; border: 1px solid var(--maroon); border-radius: 10px; color: var(--maroon); font-weight: 700; }
   .st-open { color: #1d6b34; font-weight: 700; } .st-closed { color: #9b1c1c; font-weight: 700; } .st-wait { color: #8a5a00; font-weight: 700; } .st-ex { color: #1e3a8a; font-weight: 700; }
+  /* 📸 Photos tab */
+  .ph-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 14px; }
+  .ph-stats div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .ph-stats b { display: block; font: 800 22px Cinzel, serif; color: var(--maroon); } .ph-stats span { font-size: 12px; color: var(--muted); }
+  .ph-switch { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .ph-switch label { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; }
+  .ph-switch label:has(input:checked) { border-color: var(--maroon); box-shadow: 0 0 0 2px rgba(122,28,31,.12); }
+  .ph-switch input { width: 18px; height: 18px; margin-top: 2px; } .ph-switch b { display: block; } .ph-switch small { color: var(--muted); }
+  .ph-t td { vertical-align: middle; } .ph-t select, .ph-t input { padding: 8px; font-size: 14px; width: 100%; }
+  .ph-t td:nth-child(1) { width: 80px; white-space: nowrap; } .ph-t td:nth-child(2) { min-width: 260px; }
+  .ph-t td:nth-child(3) { font-size: 13px; max-width: 280px; } .ph-t td:nth-child(4) { text-align: center; font-weight: 700; color: var(--maroon); }
 </style>
 </head>
 <body>
@@ -247,6 +258,7 @@
     <div class="ng"><span>Finals</span><div><button id="t-finals" onclick="tab('finals')">🏆 Finalists</button></div></div>
     <div class="ng"><span>Event day</span><div><button id="t-live" onclick="tab('live')">📊 Live overview</button><button id="t-ctrl" onclick="tab('ctrl')">🎛 Event control</button><button id="t-sheets" onclick="tab('sheets')">📋 Event sheets</button><button id="t-heads" onclick="tab('heads')">👥 Event heads</button><button id="t-times" onclick="tab('times')">Scanner times</button><button id="t-groups" onclick="tab('groups')">Group events</button></div></div>
     <div class="ng"><span>Data</span><div><button id="t-reports" onclick="tab('reports')">📈 Reports</button></div></div>
+    <div class="ng"><span>After the fest</span><div><button id="t-photos" onclick="tab('photos')">📸 Photos</button></div></div>
     <div class="ng"><span>Setup</span><div><button id="t-codes" onclick="tab('codes')">🏷 Departments &amp; codes</button><button id="t-check" onclick="tab('check')">Check data</button></div></div>
   </nav>
 
@@ -288,6 +300,7 @@
       <div class="tile" onclick="tab('finals')"><div class="ic">🏆</div><b>Finalists</b><small>After the semi-finals: add finalists, add other colleges, send FINALS passes.</small></div>
       <div class="tile" onclick="tab('people')"><div class="ic">✏</div><b>Participants</b><small>Add, edit or remove a participant without uploading again.</small></div>
       <div class="tile" onclick="tab('codes')"><div class="ic">🏷</div><b>Departments &amp; codes</b><small>Team codes of our departments and of other colleges.</small></div>
+      <div class="tile" onclick="tab('photos')"><div class="ic">📸</div><b>Find My Photos</b><small>Drive folders for each event, open or close the photo site, photo counts and share link.</small></div>
     </div>
     <div class="card" style="margin-top:14px">
       <h3>Links to share</h3>
@@ -521,6 +534,37 @@
     </div>
   </div>
 
+  <!-- PHOTOS (Find My Photos website) -->
+  <div id="v-photos" hidden>
+    <div class="card" id="phSetup" hidden></div>
+    <div class="card">
+      <h3>📸 Find My Photos</h3>
+      <p class="muted" style="margin-top:0">Students scan their face on the photo website and download every fest photo they're in. Photos are stored on the committee Google Drive.</p>
+      <div class="linkrow"><b style="width:120px">Photo website</b><code id="phUrl">–</code><button class="ghost sm" type="button" onclick="copyLink('phUrl')">Copy</button><button class="ghost sm" type="button" id="phOpen">Open ↗</button><button class="ghost sm" type="button" id="phQrBtn">QR code</button></div>
+      <div class="linkrow"><b style="width:120px">Photo Indexer</b><code id="phIdx">–</code><button class="ghost sm" type="button" id="phIdxOpen">Open ↗</button></div>
+      <div id="phQr" hidden style="margin:12px 0"><div id="phQrBox" style="background:#fff;padding:12px;display:inline-block;border-radius:12px"></div><div><button class="ghost sm" type="button" id="phQrDl" style="margin-top:8px">⬇ Download QR</button></div></div>
+      <div class="ph-stats" id="phStats"></div>
+    </div>
+
+    <div class="card">
+      <h3>Photo site switch</h3>
+      <div class="ph-switch">
+        <label><input type="radio" name="phOpen" value="1"> <span><b>🟢 Open</b><small>Students can scan their face and download photos.</small></span></label>
+        <label><input type="radio" name="phOpen" value="0"> <span><b>🔴 Closed</b><small>The site shows the message below instead of the scan button.</small></span></label>
+      </div>
+      <p style="margin:12px 0 6px;font-weight:600">Message on the photo site <span class="muted" style="font-weight:400">(optional)</span></p>
+      <input id="phNotice" maxlength="300" style="width:100%" placeholder="e.g. Day 2 photos are being added. Check back tonight!">
+      <div class="toolbar" style="margin-top:12px"><span class="sp" style="flex:1"></span><span id="phSwMsg"></span><button class="gold" type="button" id="phSwSave">💾 Save</button></div>
+    </div>
+
+    <div class="card">
+      <h3>Drive folder for each day</h3>
+      <p class="muted" style="margin-top:0">Make one Google Drive folder per day (Share → General access → <b>Anyone with the link → Viewer</b>), put that day's photos in it, and paste the folder link here. In the Photo Indexer, the committee then just picks the day. <b>Indexed</b> shows how many of that day's photos students can already find.</p>
+      <div class="tablewrap"><table class="ph-t"><thead><tr><th>Day</th><th>Drive folder link</th><th>Status</th><th>Indexed</th></tr></thead><tbody id="phBody"></tbody></table></div>
+      <div class="toolbar" style="margin-top:12px"><span class="sp" style="flex:1"></span><span id="phMsg"></span><button class="gold" type="button" id="phSave">💾 Save &amp; check folders</button></div>
+    </div>
+  </div>
+
   <!-- CHECK DATA -->
   <div id="v-check" hidden>
     <div class="card">
@@ -588,7 +632,8 @@ function tab(t) {
   if (t === 'people') ppInit();
   if (t === 'finals') fnInit();
   if (t === 'codes') cdInit();
-  ['home', 'list', 'people', 'upload', 'find', 'finals', 'live', 'ctrl', 'sheets', 'heads', 'groups', 'times', 'codes', 'check', 'reports'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
+  if (t === 'photos') phInit();
+  ['home', 'list', 'people', 'upload', 'find', 'finals', 'live', 'ctrl', 'sheets', 'heads', 'groups', 'times', 'codes', 'check', 'reports', 'photos'].forEach(x => { $('v-' + x).hidden = x !== t; $('t-' + x).classList.toggle('active', x === t); });
   window.scrollTo(0, 0);
 }
 
@@ -1873,6 +1918,127 @@ $('resetAllBtn').onclick = async () => {
   } catch (e) { alert('Reset failed: ' + e.message); }
   finally { btn.disabled = false; btn.textContent = 'Reset data…'; }
 };
+/* ---------- 📸 Find My Photos (separate website + its own Google script, photos-api.gs) ---------- */
+const PH_API = String(F.PHOTOS_API_URL || '').trim();
+const PH_URL = (u => (u && !u.endsWith('/') ? u + '/' : u))(String(F.PHOTOS_URL || '').trim());
+let PH = null, PHIDX = null, PH_DIRTY = false, PH_INIT = false;
+const phDays = () => {
+  const n = Math.max(0, ...(F.TIMETABLE || []).map(s => Number(s.day) || 0));
+  return Array.from({ length: n || 3 }, (_, i) => 'Day ' + (i + 1));
+};
+async function phApi(data) {
+  if (!PH_API) throw new Error('PHOTOS_API_URL is empty in config.js.');
+  let res;
+  try { res = await fetch(PH_API, { method: 'POST', body: JSON.stringify(Object.assign({ pin: PIN }, data)) }); }
+  catch (_) { throw new Error('Could not reach the photos Google script. Check PHOTOS_API_URL in config.js.'); }
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Something went wrong.');
+  return j;
+}
+function phInit() {
+  const miss = [];
+  if (!PH_URL) miss.push('<b>PHOTOS_URL</b>: the link of the photo website (for example https://your-name.github.io/culfest-photos-2026/)');
+  if (!PH_API) miss.push('<b>PHOTOS_API_URL</b>: the Web app URL of the photos Google script (photos-api.gs), ending in /exec');
+  $('phSetup').hidden = !miss.length;
+  $('phSetup').innerHTML = miss.length ? `<h3>⚙ One-time setup</h3><p class="muted" style="margin-top:0">Add these to this portal's <b>config.js</b> (see GUIDE.md of the photo website, Part 2):</p><ul>${miss.map(m => '<li>' + m + '</li>').join('')}</ul>` : '';
+  $('phUrl').textContent = PH_URL || '(set PHOTOS_URL in config.js)';
+  $('phIdx').textContent = PH_URL ? PH_URL + 'indexer.html' : '–';
+  if (!PH_INIT) {
+    PH_INIT = true;
+    $('phOpen').onclick = () => PH_URL && window.open(PH_URL, '_blank', 'noopener');
+    $('phIdxOpen').onclick = () => PH_URL && window.open(PH_URL + 'indexer.html', '_blank', 'noopener');
+    $('phQrBtn').onclick = phQr;
+    $('phQrDl').onclick = () => {
+      const c = $('phQrBox').querySelector('canvas'), img = $('phQrBox').querySelector('img');
+      const a = document.createElement('a'); a.download = 'find-my-photos-qr.png'; a.href = c ? c.toDataURL('image/png') : img.src; a.click();
+    };
+    $('phSave').onclick = phSaveFolders;
+    $('phSwSave').onclick = phSaveSwitch;
+    $('phBody').addEventListener('input', phDirty);
+  }
+  phLoad(); phStats();
+}
+function phDirty() { PH_DIRTY = true; $('phMsg').innerHTML = '<span class="bad">Unsaved changes</span>'; }
+async function phLoad() {
+  if (!PH_API) return;
+  if (PH_DIRTY && !confirm('Discard your unsaved folder changes?')) return;
+  $('phMsg').textContent = 'Loading…';
+  try { PH = await phApi({ action: 'photosGet' }); PH_DIRTY = false; phRender(); $('phMsg').textContent = ''; }
+  catch (e) { $('phMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+}
+async function phStats() {
+  if (!PH_URL) { $('phStats').innerHTML = ''; return; }
+  $('phStats').innerHTML = '<span class="muted">Reading the photo index…</span>';
+  try {
+    const r = await fetch(PH_URL + 'photos/index.json?t=' + Date.now(), { cache: 'no-store' });
+    PHIDX = r.ok ? await r.json() : null;
+  } catch (_) { PHIDX = null; }
+  const ps = (PHIDX && PHIDX.photos) || [];
+  if (!ps.length) { $('phStats').innerHTML = '<span class="muted">No photos indexed yet. Use the Photo Indexer after uploading an event\'s photos to Drive.</span>'; phRender(); return; }
+  const onDrive = ps.filter(p => p.d).length, events = new Set(ps.map(p => String(p.a || '').split(' · ')[0]).filter(Boolean)).size;
+  const when = PHIDX.updated ? new Date(PHIDX.updated).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
+  const box = (v, l) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+  $('phStats').innerHTML = box(ps.length.toLocaleString('en-IN'), 'photos') + box(((PHIDX.faces || []).length).toLocaleString('en-IN'), 'faces found')
+    + box(events, events === 1 ? 'day' : 'days') + box(onDrive === ps.length ? 'All' : onDrive.toLocaleString('en-IN'), 'full quality on Drive') + box(when, 'last updated').replace('<b>', '<b style="font:700 15px Poppins,sans-serif;padding:4px 0">');
+  phRender();
+}
+function phIndexed(day) {
+  if (!PHIDX || !PHIDX.photos) return '–';
+  return PHIDX.photos.reduce((n, p) => n + (p.a === day || String(p.a || '').startsWith(day + ' · ') ? 1 : 0), 0).toLocaleString('en-IN');
+}
+function phStatus(f) {
+  if (!f.checked) return '<span class="muted">Not checked yet: press Save</span>';
+  if (!f.url) return '<span class="muted">No link yet</span>';
+  if (f.error) return '<span class="bad">✗ ' + esc(f.error) + '</span>';
+  return '<span class="ok">✔ ' + esc(f.name || 'OK') + '</span>';
+}
+function phRender() {
+  if (!PH) return;
+  document.querySelectorAll('input[name=phOpen]').forEach(r => { r.checked = (r.value === '1') === (PH.open !== false); });
+  $('phNotice').value = PH.notice || '';
+  if (PH_DIRTY) return;   // keep what is being typed
+  // One row per fest day. A saved folder for a day is matched by its day only.
+  const saved = PH.folders || [];
+  $('phBody').innerHTML = phDays().map(day => {
+    const f = Object.assign({ day, url: '' }, saved.find(x => x.day === day && x.url) || {}, { checked: true });
+    return `<tr data-day="${esc(day)}"><td><b>${esc(day)}</b></td>
+      <td><input class="phUrlIn" value="${esc(f.url || '')}" placeholder="https://drive.google.com/drive/folders/…"></td>
+      <td>${f.url ? phStatus(f) : '<span class="muted">No link yet</span>'}</td><td>${phIndexed(day)}</td></tr>`;
+  }).join('');
+}
+function phCollect() {
+  return [...$('phBody').querySelectorAll('tr[data-day]')].map(tr => ({ day: tr.dataset.day, event: '', url: tr.querySelector('.phUrlIn').value.trim() }));
+}
+async function phSaveFolders() {
+  const folders = phCollect();
+  const btn = $('phSave'); btn.disabled = true; $('phMsg').textContent = 'Saving and checking every folder on Drive…';
+  try {
+    PH = await phApi({ action: 'photosSave', folders }); PH_DIRTY = false; phRender();
+    const bad = (PH.folders || []).filter(f => f.url && f.error).length, empty = (PH.folders || []).filter(f => !f.url).length;
+    $('phMsg').innerHTML = bad ? `<span class="bad">Saved, but ${bad} folder(s) need fixing (see Status).</span>`
+      : `<span class="ok">✔ Saved.${empty ? ' ' + empty + ' day(s) still need a Drive link.' : ''}</span>`;
+  } catch (e) { $('phMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+  finally { btn.disabled = false; }
+}
+async function phSaveSwitch() {
+  const sel = document.querySelector('input[name=phOpen]:checked');
+  if (!sel) return alert('Choose Open or Closed.');
+  const open = sel.value === '1', notice = $('phNotice').value.trim();
+  if (!open && !confirm('Close the photo site? Students will see your message instead of the scan button.')) return;
+  const btn = $('phSwSave'); btn.disabled = true; $('phSwMsg').textContent = 'Saving…';
+  try {
+    const r = await phApi({ action: 'photosSave', open, notice });
+    PH = Object.assign(PH || {}, { open: r.open, notice: r.notice });
+    $('phSwMsg').innerHTML = `<span class="ok">✔ Saved. The photo site is ${r.open ? 'OPEN' : 'CLOSED'} (takes up to a minute to show).</span>`;
+  } catch (e) { $('phSwMsg').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+  finally { btn.disabled = false; }
+}
+function phQr() {
+  if (!PH_URL) return alert('Set PHOTOS_URL in config.js first.');
+  const box = $('phQrBox'); $('phQr').hidden = !$('phQr').hidden;
+  if (!box.childNodes.length) new QRCode(box, { text: PH_URL, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+}
+
 try { const s = sessionStorage.getItem('festPortal'); if (s) { $('pin').value = s; $('loginBtn').click(); } } catch (_) {}
 </script>
 </body>
